@@ -1,0 +1,25 @@
+{
+  "name": "@ironmacro/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/catalog.test.ts scripts/catalog-filters.test.ts scripts/muscle-heat.test.ts scripts/set-blocks.test.ts scripts/barbell-loader.test.ts scripts/daily-macros.test.ts scripts/workout-checkpoint.test.ts scripts/onboarding.test.ts",
+    "ingest": "node scripts/ingest-catalogs.ts",
+    "gen:types": "supabase gen types typescript --schema public --linked > src/database.types.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3"
+  }
+}
