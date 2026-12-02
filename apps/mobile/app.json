@@ -89,6 +89,12 @@
         "projectId": "e241473d-1aec-4158-9a14-258e4296ae8c"
       }
     },
-    "owner": "ashens-team"
+    "owner": "ashens-team",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/e241473d-1aec-4158-9a14-258e4296ae8c"
+    }
   }
 }

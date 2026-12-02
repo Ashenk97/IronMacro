@@ -99,19 +99,26 @@ export function BarbellSleeve({ plates }: { plates: readonly SleevePlate[] }) {
   const shaftEnd = shaftStart + shaft;
   const collarRight = shaftEnd + collar;
 
-  let leftCursor = collarLeft;
-  const left = sizes.map((size, index) => {
-    leftCursor -= size.width + gap;
-    return { ...size, x: leftCursor, plate: plates[index]! };
-  });
-  let rightCursor = collarRight;
-  const right = sizes.map((size, index) => {
-    const x = rightCursor + gap;
-    rightCursor = x + size.width;
-    return { ...size, x, plate: plates[index]! };
-  });
+  const left = sizes.reduce<Array<(typeof sizes)[number] & { x: number; plate: (typeof plates)[number] }>>(
+    (acc, size, index) => {
+      const previous = acc.at(-1)?.x ?? collarLeft;
+      const x = previous - size.width - gap;
+      acc.push({ ...size, x, plate: plates[index]! });
+      return acc;
+    },
+    [],
+  );
+  const right = sizes.reduce<Array<(typeof sizes)[number] & { x: number; plate: (typeof plates)[number] }>>(
+    (acc, size, index) => {
+      const previousEnd = acc.at(-1) ? acc.at(-1)!.x + acc.at(-1)!.width : collarRight;
+      const x = previousEnd + gap;
+      acc.push({ ...size, x, plate: plates[index]! });
+      return acc;
+    },
+    [],
+  );
   const sleeveStart = left.at(-1)?.x ?? collarLeft - 28;
-  const sleeveEnd = right.at(-1) ? rightCursor : collarRight + 28;
+  const sleeveEnd = right.at(-1) ? right.at(-1)!.x + right.at(-1)!.width : collarRight + 28;
   const label = plates.length
     ? `Each side, from the collar outward: ${plates.map((plate) => `${formatKg(plate.kg)} kg`).join(", ")}.`
     : "Empty sleeve.";

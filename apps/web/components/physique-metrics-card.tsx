@@ -38,8 +38,17 @@ export function PhysiqueMetricsCard({ className }: { className?: string }) {
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let cancelled = false;
+    void loadBodyMeasurements().then((result) => {
+      if (cancelled) return;
+      setSamples(result.samples);
+      setNotice(result.notice);
+      setReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const metrics = useMemo(() => {
     const anchor = samples.reduce((latest, sample) => (sample.measuredOn > latest ? sample.measuredOn : latest), "");

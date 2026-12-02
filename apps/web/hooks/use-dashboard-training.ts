@@ -36,7 +36,6 @@ export function useDashboardTraining(): {
 
   useEffect(() => {
     let cancelled = false;
-    setResult(null);
     void loadDashboardTraining(horizon)
       .then((next) => {
         if (cancelled) return;

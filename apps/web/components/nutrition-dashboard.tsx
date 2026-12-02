@@ -31,13 +31,15 @@ import {
 import { useSupplementStack } from "@/lib/supplement-stack-store";
 
 export function NutritionDashboard() {
-  const [day, setDay] = useState<string | null>(null);
+  const [day, setDay] = useState(() => localDateISO());
   const [meals, setMeals] = useState<MealEntry[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [configured, setConfigured] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [mealSeed, setMealSeed] = useState<{ slot: MealSlot; query: string } | null>(null);
+  const [loadedDay, setLoadedDay] = useState<string | null>(null);
+  const [mealSeed, setMealSeed] = useState<{ slot: MealSlot; query: string; token: number } | null>(
+    null,
+  );
   const mealsRef = useRef(meals);
   const taken = useSupplementStack((state) => state.taken);
   const stackReady = useSupplementStack((state) => state.ready);
@@ -46,20 +48,14 @@ export function NutritionDashboard() {
   const stackSaving = useSupplementStack((state) => state.saving);
   const stackConfigured = useSupplementStack((state) => state.configured);
   const stackSignedIn = useSupplementStack((state) => state.signedIn);
+  const ready = loadedDay === day;
 
   useEffect(() => {
-    setDay(localDateISO());
-  }, []);
-
-  useEffect(() => {
-    if (!day) return;
     void useSupplementStack.getState().hydrate(day);
   }, [day]);
 
   useEffect(() => {
-    if (!day) return;
     let cancelled = false;
-    setReady(false);
     void loadDay(day).then((snapshot) => {
       if (cancelled) return;
       mealsRef.current = snapshot.meals;
@@ -67,7 +63,7 @@ export function NutritionDashboard() {
       setConfigured(snapshot.configured);
       setSignedIn(snapshot.signedIn);
       setNotice(snapshot.notice);
-      setReady(true);
+      setLoadedDay(day);
     });
     return () => {
       cancelled = true;
@@ -156,7 +152,9 @@ export function NutritionDashboard() {
                 key={slot}
                 slot={slot}
                 meals={meals.filter((meal) => meal.mealSlot === slot)}
-                onRequestLog={(name) => setMealSeed({ slot, query: name })}
+                onRequestLog={(name) =>
+                  setMealSeed({ slot, query: name, token: Date.now() })
+                }
                 onRemove={(id) => {
                   if (!day) return;
                   const previous = mealsRef.current;
@@ -172,6 +170,7 @@ export function NutritionDashboard() {
             ))}
           </div>
           <MealForm
+            key={mealSeed ? `seed-${mealSeed.token}` : "meal-form"}
             disabled={!day || !ready}
             seed={mealSeed}
             onAdd={async (draft) => {
@@ -371,20 +370,13 @@ function MealForm({
   onAdd,
 }: {
   disabled: boolean;
-  seed: { slot: MealSlot; query: string } | null;
+  seed: { slot: MealSlot; query: string; token: number } | null;
   onAdd: (draft: { mealSlot: MealSlot; food: FoodChoice; servings: number }) => Promise<void>;
 }) {
-  const [slot, setSlot] = useState<MealSlot>("breakfast");
-  const [query, setQuery] = useState("");
+  const [slot, setSlot] = useState<MealSlot>(() => seed?.slot ?? "breakfast");
+  const [query, setQuery] = useState(() => seed?.query ?? "");
   const [food, setFood] = useState<FoodChoice | null>(null);
   const [servings, setServings] = useState("1");
-
-  useEffect(() => {
-    if (!seed) return;
-    setSlot(seed.slot);
-    setQuery(seed.query);
-    setFood(null);
-  }, [seed]);
 
   return (
     <form

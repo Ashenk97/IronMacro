@@ -73,45 +73,55 @@ export function CommandPalette() {
   }, []);
 
   useEffect(() => {
-    if (!open) {
-      setQuery("");
-      setHits([]);
-      setFoods([]);
-      setNotice(null);
-    }
-  }, [open]);
-
-  useEffect(() => {
     if (!open) return;
     const trimmed = query.trim();
-    if (trimmed.length < 2) {
-      setHits([]);
-      setFoods([]);
-      setNotice(null);
-      setSearching(false);
-      return;
-    }
+    if (trimmed.length < 2) return;
 
     let cancelled = false;
-    setSearching(true);
     const timer = window.setTimeout(() => {
       void Promise.all([
         searchWebCatalog({ text: trimmed, scope: "all", filters: EMPTY_CATALOG_FILTERS }),
         searchFoods(trimmed).catch(() => [] as FoodChoice[]),
       ]).then(([catalog, foodHits]) => {
         if (cancelled) return;
+        setSearching(false);
         setHits(catalog.hits.filter((hit) => hit.kind === "exercise" || hit.kind === "ingredient"));
         setFoods(foodHits);
         setNotice(catalog.notice);
-        setSearching(false);
       });
     }, MASTER_SEARCH_DEBOUNCE_MS);
+
+    const searchingTimer = window.setTimeout(() => {
+      if (!cancelled) setSearching(true);
+    }, 0);
 
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      window.clearTimeout(searchingTimer);
     };
   }, [open, query]);
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (!next) {
+      queueMicrotask(() => {
+        setQuery("");
+        setHits([]);
+        setFoods([]);
+        setNotice(null);
+        setSearching(false);
+      });
+    }
+  }
+
+  const trimmedQuery = query.trim();
+  const showSearchResults = open && trimmedQuery.length >= 2;
+  const exerciseHits = showSearchResults ? hits.filter((hit) => hit.kind === "exercise") : [];
+  const ingredientHits = showSearchResults ? hits.filter((hit) => hit.kind === "ingredient") : [];
+  const foodHits = showSearchResults ? foods : [];
+  const resultNotice = showSearchResults ? notice : null;
+  const isSearching = showSearchResults ? searching : false;
 
   const run = useCallback(
     (action: () => void | Promise<void>) => {
@@ -179,14 +189,10 @@ export function CommandPalette() {
     router.push("/workout");
   }
 
-  const exerciseHits = hits.filter((hit) => hit.kind === "exercise");
-  const ingredientHits = hits.filter((hit) => hit.kind === "ingredient");
-  const foodHits = foods;
-
   return (
     <CommandDialog
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={handleOpenChange}
       title="Command Palette"
       description="Search actions, navigation, exercises, and foods"
       showCloseButton={false}
@@ -198,7 +204,7 @@ export function CommandPalette() {
         placeholder="Search actions, exercises, foods…"
       />
       <CommandList>
-        <CommandEmpty>{searching || pending ? "Searching…" : "No results found."}</CommandEmpty>
+        <CommandEmpty>{isSearching || pending ? "Searching…" : "No results found."}</CommandEmpty>
 
         <CommandGroup heading="Quick Actions">
           <CommandItem value="Log Workout Set" onSelect={() => run(logWorkoutSet)}>
@@ -309,12 +315,12 @@ export function CommandPalette() {
           </>
         ) : null}
 
-        {notice ? (
+        {resultNotice ? (
           <>
             <CommandSeparator />
             <CommandGroup heading="Catalog">
               <CommandItem disabled value="catalog-notice">
-                <span className="text-zinc-500">{notice}</span>
+                <span className="text-zinc-500">{resultNotice}</span>
               </CommandItem>
             </CommandGroup>
           </>

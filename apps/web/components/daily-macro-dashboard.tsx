@@ -25,12 +25,12 @@ interface DashboardMeal {
 }
 
 export function DailyMacroDashboard() {
-  const [day, setDay] = useState<string | null>(null);
+  const [day] = useState(() => localDateISO());
   const [meals, setMeals] = useState<DashboardMeal[]>([]);
   const [consumed, setConsumed] = useState<Set<number>>(() => new Set());
   const [targets, setTargets] = useState<MacroTargets>({ ...DEFAULT_MACRO_TARGETS });
   const [notice, setNotice] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  const [loadedDay, setLoadedDay] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [calories, setCalories] = useState("");
   const [protein, setProtein] = useState("");
@@ -38,13 +38,7 @@ export function DailyMacroDashboard() {
   const [fat, setFat] = useState("");
 
   useEffect(() => {
-    setDay(localDateISO());
-  }, []);
-
-  useEffect(() => {
-    if (!day) return;
     let cancelled = false;
-    setReady(false);
     void loadDay(day).then((snapshot) => {
       if (cancelled) return;
       setMeals(
@@ -66,12 +60,14 @@ export function DailyMacroDashboard() {
       } else {
         setNotice(snapshot.notice);
       }
-      setReady(true);
+      setLoadedDay(day);
     });
     return () => {
       cancelled = true;
     };
   }, [day]);
+
+  const ready = loadedDay === day;
 
   function toggle(id: number) {
     setConsumed((current) => {
@@ -125,7 +121,7 @@ export function DailyMacroDashboard() {
       {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-section-title">Today's meals</h2>
+        <h2 className="text-section-title">Today&apos;s meals</h2>
         <p className="text-sm text-muted-foreground">
           Check a meal when you eat it. The rings count only the meals you check, and the checks stay in this visit.
         </p>

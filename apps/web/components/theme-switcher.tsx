@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 const OPTIONS = [
   { id: "light", label: "Light" },
@@ -12,13 +12,13 @@ const OPTIONS = [
 
 type ThemeChoice = (typeof OPTIONS)[number]["id"];
 
+function subscribe() {
+  return () => {};
+}
+
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
 
   const active: ThemeChoice =
     theme === "light" || theme === "dark" || theme === "system" ? theme : "system";
