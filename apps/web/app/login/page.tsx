@@ -16,7 +16,7 @@ export default function LoginPage({
 }) {
   return (
     <main className="flex flex-1 items-center justify-center px-6 py-16">
-      <Suspense fallback={<div className="h-80 w-full max-w-md rounded-3xl border-0 bg-zinc-50 shadow-md" />}>
+      <Suspense fallback={<div className="h-80 w-full max-w-md rounded-3xl border-0 bg-zinc-50 shadow-md dark:border dark:border-zinc-900 dark:bg-zinc-950 dark:shadow-none" />}>
         <LoginContent searchParams={searchParams} />
       </Suspense>
     </main>

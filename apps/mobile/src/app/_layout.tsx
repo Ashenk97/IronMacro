@@ -1,17 +1,19 @@
-import { DarkTheme, DefaultTheme, ThemeProvider, usePathname } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { DarkTheme, DefaultTheme, ThemeProvider, usePathname } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect, useMemo, type ReactNode } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import { AuthScreen } from '@/components/auth/auth-screen';
-import { OAuthCallback } from '@/components/auth/oauth-callback';
-import AppTabs from '@/components/app-tabs';
-import { ResumeWorkout } from '@/components/workout/resume-workout';
-import { AuthProvider, useAuth } from '@/lib/auth-context';
-import { startSessionRecovery } from '@/lib/session-recovery/service';
-import { startWorkoutSync } from '@/lib/workout-sync/service';
+import { AnimatedSplashOverlay } from "@/components/animated-icon";
+import { AuthScreen } from "@/components/auth/auth-screen";
+import { OAuthCallback } from "@/components/auth/oauth-callback";
+import AppTabs from "@/components/app-tabs";
+import { QuickActionGestureHost } from "@/components/quick-action-launcher";
+import { ResumeWorkout } from "@/components/workout/resume-workout";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { AppThemeProvider, useAppTheme } from "@/lib/app-theme";
+import { useAppFonts } from "@/lib/load-app-fonts";
+import { startSessionRecovery } from "@/lib/session-recovery/service";
+import { startWorkoutSync } from "@/lib/workout-sync/service";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -28,35 +30,70 @@ function SessionRecovery() {
 function RootGate() {
   const { status, needsPasswordUpdate } = useAuth();
   const pathname = usePathname();
+  const [fontsLoaded, fontError] = useAppFonts();
+  const fontsReady = fontsLoaded || fontError != null;
+  const authReady = status !== "loading";
 
   useEffect(() => {
-    if (status !== 'loading') void SplashScreen.hideAsync();
-  }, [status]);
+    if (fontsReady && authReady) void SplashScreen.hideAsync();
+  }, [fontsReady, authReady]);
 
-  if (status === 'loading') return null;
-  if (pathname === '/auth/callback') return <OAuthCallback />;
-  if (status === 'signed-out' || needsPasswordUpdate) return <AuthScreen />;
+  if (!fontsReady || !authReady) return null;
+  if (pathname === "/auth/callback") return <OAuthCallback />;
+  if (status === "signed-out" || needsPasswordUpdate) return <AuthScreen />;
 
   return (
-    <>
+    <QuickActionGestureHost>
       <AnimatedSplashOverlay />
       <WorkoutSync />
       <AppTabs />
       <ResumeWorkout />
-    </>
+    </QuickActionGestureHost>
   );
 }
 
+function NavigationTheme({ children }: { children: ReactNode }) {
+  const { scheme, colors } = useAppTheme();
+  const value = useMemo(
+    () =>
+      scheme === "dark"
+        ? {
+            ...DarkTheme,
+            colors: {
+              ...DarkTheme.colors,
+              background: colors.background,
+              card: colors.surface,
+              text: colors.text,
+              border: colors.border,
+            },
+          }
+        : {
+            ...DefaultTheme,
+            colors: {
+              ...DefaultTheme.colors,
+              background: colors.background,
+              card: colors.surface,
+              text: colors.text,
+              border: colors.border,
+            },
+          },
+    [scheme, colors],
+  );
+
+  return <ThemeProvider value={value}>{children}</ThemeProvider>;
+}
+
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <AuthProvider>
-        <SessionRecovery />
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <RootGate />
-        </ThemeProvider>
-      </AuthProvider>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#000000" }}>
+      <AppThemeProvider>
+        <AuthProvider>
+          <SessionRecovery />
+          <NavigationTheme>
+            <RootGate />
+          </NavigationTheme>
+        </AuthProvider>
+      </AppThemeProvider>
     </GestureHandlerRootView>
   );
 }

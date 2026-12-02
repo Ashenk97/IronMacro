@@ -26,8 +26,8 @@ export default function WorkoutPage() {
         </Link>
       </div>
       <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">IronMacro</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Workout log</h1>
+        <p className="text-meta text-muted-foreground">IronMacro</p>
+        <h1 className="text-page-title">Workout log</h1>
         <p className="max-w-2xl text-muted-foreground">
           Drag exercises into one set block to bracket a superset. While that block is running, the
           inputs move from Exercise A to Exercise B. Rest stays off until every exercise in the round

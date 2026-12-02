@@ -46,7 +46,7 @@ export function MuscleHeatmap() {
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-border p-4">
       <div className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold tracking-tight">Muscle heatmap</h2>
+        <h2 className="text-section-title">Muscle heatmap</h2>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Total weekly volume for the past 7 days. Working sets use weight × reps. Each set counts
           once in the total and in full on every target muscle. Light yellow is the lowest volume
@@ -103,7 +103,7 @@ export function MuscleHeatmap() {
               .filter((region) => region.volume > 0)
               .map((region) => (
                 <li key={region.id}>
-                  {region.label}: {formatAmount(region.volume)} kg
+                  {region.label} {formatAmount(region.volume)} kg
                 </li>
               ))}
           </ul>

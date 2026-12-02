@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { BlurUp } from "@/components/blur-up";
 import { ThemedText } from "@/components/themed-text";
-import { Spacing } from "@/constants/theme";
+import { elevatedSurface, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import type { CatalogHit } from "@/lib/catalog-cache/types";
 
@@ -12,9 +12,7 @@ export const CatalogRow = memo(function CatalogRow({ hit }: { hit: CatalogHit })
   const kind = hit.kind === "exercise" ? "Exercise" : hit.kind === "recipe" ? "Recipe" : "Ingredient";
 
   return (
-    <View
-      accessibilityRole="text"
-      style={[styles.row, { backgroundColor: theme.backgroundElement }]}>
+    <View accessibilityRole="text" style={[styles.row, elevatedSurface(theme)]}>
       {hit.imageUrl ? (
         <BlurUp uri={hit.imageUrl} label="" style={styles.thumb} />
       ) : (

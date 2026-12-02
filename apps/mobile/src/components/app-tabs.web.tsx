@@ -1,3 +1,4 @@
+import type { Href } from 'expo-router';
 import {
   Tabs,
   TabList,
@@ -7,9 +8,10 @@ import {
   TabListProps,
 } from 'expo-router/ui';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, useColorScheme, View, StyleSheet, type PressableProps } from 'react-native';
+import { Pressable, View, StyleSheet, type PressableProps } from 'react-native';
 
-import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useAppTheme } from '@/lib/app-theme';
 
 import { ExternalLink } from './external-link';
 import { ThemedText } from './themed-text';
@@ -33,8 +35,8 @@ export default function AppTabs() {
           <TabTrigger name="macros" href="/macros" asChild>
             <TabButton>Macros</TabButton>
           </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
+          <TabTrigger name="grocery" href={"/grocery" as Href} asChild>
+            <TabButton>Shop</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -61,8 +63,7 @@ export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps
 }
 
 export function CustomTabList(props: TabListProps) {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
+  const { colors } = useAppTheme();
 
   return (
     <View {...props} style={styles.tabListContainer}>

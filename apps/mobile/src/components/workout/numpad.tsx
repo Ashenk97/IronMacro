@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { Measure } from "@/components/measure";
 import { ThemedText } from "@/components/themed-text";
+import { Typography } from "@/components/typography";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { lightImpact } from "@/lib/haptics";
@@ -50,13 +52,15 @@ export function Numpad({
     <View style={[styles.pad, { backgroundColor: theme.backgroundElement }]}>
       <View style={styles.fields}>
         <FieldButton
-          label="Weight kg"
+          label="Weight"
+          unit="kg"
           value={weight || "—"}
           selected={field === "weight"}
           onPress={() => onChangeField("weight")}
         />
         <FieldButton
           label="Reps"
+          unit="reps"
           value={reps || "—"}
           selected={field === "reps"}
           onPress={() => onChangeField("reps")}
@@ -82,9 +86,9 @@ export function Numpad({
                       opacity: decimalLocked ? 0.35 : 1,
                     },
                   ]}>
-                  <ThemedText type="subtitle" style={styles.keyLabel}>
+                  <Typography variant="numeric" compact style={styles.keyLabel}>
                     {key === "backspace" ? "⌫" : key}
-                  </ThemedText>
+                  </Typography>
                 </Pressable>
               );
             })}
@@ -100,7 +104,7 @@ export function Numpad({
           styles.add,
           { backgroundColor: theme.text, opacity: !canAdd ? 0.35 : pressed ? 0.8 : 1 },
         ]}>
-        <ThemedText type="smallBold" style={{ color: theme.background }}>
+        <ThemedText type="smallBold" compact style={{ color: theme.background }}>
           Add set
         </ThemedText>
       </Pressable>
@@ -110,11 +114,13 @@ export function Numpad({
 
 function FieldButton({
   label,
+  unit,
   value,
   selected,
   onPress,
 }: {
   label: string;
+  unit: string;
   value: string;
   selected: boolean;
   onPress: () => void;
@@ -123,7 +129,7 @@ function FieldButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label} ${value}`}
+      accessibilityLabel={`${label} ${value} ${unit}`}
       accessibilityState={{ selected }}
       onPress={onPress}
       style={[
@@ -133,10 +139,10 @@ function FieldButton({
           borderColor: selected ? theme.text : "transparent",
         },
       ]}>
-      <ThemedText type="small" themeColor="textSecondary">
+      <Typography variant="label" compact themeColor="textSecondary">
         {label}
-      </ThemedText>
-      <ThemedText type="subtitle">{value}</ThemedText>
+      </Typography>
+      <Measure value={value} unit={unit} size="lg" compact figureStyle={styles.fieldValue} />
     </Pressable>
   );
 }
@@ -158,6 +164,10 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
+  },
+  fieldValue: {
+    fontSize: 28,
+    lineHeight: 34,
   },
   keys: {
     gap: Spacing.two,

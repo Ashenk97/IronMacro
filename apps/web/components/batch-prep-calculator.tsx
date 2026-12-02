@@ -17,6 +17,8 @@ import {
   type MeasureUnit,
   type ServingRatio,
 } from "@/lib/batch-scale";
+import { EmptyStateCard } from "@/components/empty-state";
+import { MeasureRow } from "@/components/measure";
 import { formatAmount } from "@/lib/nutrition";
 import { searchFoods, type FoodChoice } from "@/lib/nutrition-db";
 
@@ -45,7 +47,7 @@ export function BatchPrepCalculator() {
     <section className="flex flex-col gap-4">
       <div className="no-print flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-semibold">Batch prep dashboard</h2>
+          <h2 className="text-section-title">Batch prep dashboard</h2>
           <p className="text-sm text-muted-foreground">
             Pick catalog ingredients such as rolled oats, Greek yogurt, and chia seeds. The slider
             builds the batch total. Edit a total when the pantry has less, and one serving and each
@@ -82,10 +84,14 @@ export function BatchPrepCalculator() {
             <div key={line.food.id} className="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-[1fr_8rem_6rem_auto] sm:items-end">
               <div className="text-sm">
                 <p className="font-medium">{line.food.name}</p>
-                <p className="text-muted-foreground">
-                  {formatAmount(line.food.calories)} kcal per {formatAmount(line.food.servingSize)}{" "}
-                  {line.food.servingUnit}
-                </p>
+                <MeasureRow
+                  className="mt-1"
+                  size="sm"
+                  items={[
+                    { value: formatAmount(line.food.calories), unit: "kcal" },
+                    { value: formatAmount(line.food.servingSize), unit: `${line.food.servingUnit || "g"} serving` },
+                  ]}
+                />
               </div>
               <label className="flex flex-col gap-1 text-sm">
                 <span className="text-muted-foreground">One jar</span>
@@ -184,13 +190,21 @@ export function BatchPrepCalculator() {
 
       <div className="batch-print flex flex-col gap-4 rounded-xl border border-border p-4">
         <div>
-          <h3 className="text-lg font-semibold">Shopping list</h3>
+          <h3 className="text-section-title">Shopping list</h3>
           <p className="text-sm text-muted-foreground">
             {scaled.jars} {scaled.jars === 1 ? "jar" : "jars"}
           </p>
         </div>
         {scaled.items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Add ingredients from the catalog to build a jar.</p>
+          <EmptyStateCard
+            scene="empty-prep"
+            headline="No jars yet"
+            description="Search the catalog, then name a first ingredient to start scaling a jar."
+            actionLabel="+ Add first ingredient"
+            entryLabel="Ingredient"
+            entryPlaceholder="Chicken breast"
+            onSubmit={(value) => setQuery(value)}
+          />
         ) : (
           <BatchPrepTable
             scaled={scaled}
@@ -204,15 +218,31 @@ export function BatchPrepCalculator() {
             }}
           />
         )}
-        <div className="grid gap-1 text-sm sm:grid-cols-2">
-          <p>
-            Each jar: {formatAmount(scaled.perJar.calories)} kcal · {formatAmount(scaled.perJar.protein)} g
-            protein · {formatAmount(scaled.perJar.carbs)} g carbs · {formatAmount(scaled.perJar.fat)} g fat
-          </p>
-          <p>
-            Batch: {formatAmount(scaled.batch.calories)} kcal · {formatAmount(scaled.batch.protein)} g protein ·{" "}
-            {formatAmount(scaled.batch.carbs)} g carbs · {formatAmount(scaled.batch.fat)} g fat
-          </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <p className="text-unit text-muted-foreground">Each jar</p>
+            <MeasureRow
+              size="md"
+              items={[
+                { value: formatAmount(scaled.perJar.calories), unit: "kcal" },
+                { value: formatAmount(scaled.perJar.protein), unit: "g protein" },
+                { value: formatAmount(scaled.perJar.carbs), unit: "g carbs" },
+                { value: formatAmount(scaled.perJar.fat), unit: "g fat" },
+              ]}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="text-unit text-muted-foreground">Batch</p>
+            <MeasureRow
+              size="md"
+              items={[
+                { value: formatAmount(scaled.batch.calories), unit: "kcal" },
+                { value: formatAmount(scaled.batch.protein), unit: "g protein" },
+                { value: formatAmount(scaled.batch.carbs), unit: "g carbs" },
+                { value: formatAmount(scaled.batch.fat), unit: "g fat" },
+              ]}
+            />
+          </div>
         </div>
         {scaled.totalsComplete ? null : (
           <p className="text-sm text-muted-foreground">

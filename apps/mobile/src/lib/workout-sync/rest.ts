@@ -99,6 +99,8 @@ function setBody(input: SetInsert): Record<string, unknown> {
     set_kind: input.setKind === "dropset" ? "dropset" : "working",
     weight_kg: input.weightKg,
     reps: input.reps,
+    is_pr: input.isPr === true,
+    pr_type: input.prType ?? null,
   };
 }
 

@@ -13,6 +13,9 @@ const PROTECTED_PREFIXES = [
   "/search",
   "/onboarding",
   "/reset-password/update",
+  "/workout",
+  "/grocery",
+  "/loader",
 ];
 
 const GUEST_PATHS = new Set(["/login", "/register", "/reset-password"]);

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { BlurUp } from "@/components/blur-up";
 import { ThemedText } from "@/components/themed-text";
-import { Spacing } from "@/constants/theme";
+import { elevatedSurface, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import type { MasterExercise } from "@/lib/exercise-search";
 
@@ -28,7 +28,8 @@ export const ExerciseRow = memo(function ExerciseRow({
       onPress={() => onPress(exercise)}
       style={[
         styles.row,
-        { backgroundColor: selected ? theme.backgroundSelected : theme.backgroundElement },
+        elevatedSurface(theme),
+        selected ? { backgroundColor: theme.backgroundSelected } : null,
       ]}>
       {exercise.gifUrl ? (
         <BlurUp uri={exercise.gifUrl} label="" style={styles.thumb} />

@@ -256,6 +256,8 @@ test("the REST client posts the log, then the set, with the user access token", 
     set_kind: "working",
     weight_kg: 100,
     reps: 8,
+    is_pr: false,
+    pr_type: null,
   });
   assert.equal("tonnage_kg" in ((setPost?.body ?? {}) as object), false);
 });

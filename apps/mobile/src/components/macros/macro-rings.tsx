@@ -1,6 +1,6 @@
 import { formatMacro, MACRO_COLORS, type DailyMacros } from "@ironmacro/db";
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   runOnJS,
   useAnimatedProps,
@@ -10,22 +10,25 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 
-import { ThemedText } from "@/components/themed-text";
+import { Measure } from "@/components/measure";
+import { AppFonts, FontScaleCap } from "@/constants/typography";
 import { Spacing } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 
 const SIZE = 260;
 const CENTER = SIZE / 2;
 const STROKE = 12;
 
 const RINGS = [
-  { key: "protein" as const, label: "Protein", radius: 108, color: MACRO_COLORS.protein },
-  { key: "carbs" as const, label: "Carbs", radius: 88, color: MACRO_COLORS.carbs },
-  { key: "fat" as const, label: "Fat", radius: 68, color: MACRO_COLORS.fat },
+  { key: "protein" as const, unit: "g protein", radius: 108, color: MACRO_COLORS.protein },
+  { key: "carbs" as const, unit: "g carbs", radius: 88, color: MACRO_COLORS.carbs },
+  { key: "fat" as const, unit: "g fat", radius: 68, color: MACRO_COLORS.fat },
 ];
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 export function MacroRings({ summary }: { summary: DailyMacros }) {
+  const theme = useTheme();
   const label = `Calories ${formatMacro(summary.calories.consumed)} of ${formatMacro(summary.calories.target)}. Protein ${Math.round(summary.protein.ratio * 100)} percent. Carbs ${Math.round(summary.carbs.ratio * 100)} percent. Fat ${Math.round(summary.fat.ratio * 100)} percent.`;
 
   return (
@@ -38,17 +41,51 @@ export function MacroRings({ summary }: { summary: DailyMacros }) {
         </Svg>
         <View style={styles.center} pointerEvents="none">
           <AnimatedCalories value={summary.calories.consumed} />
-          <ThemedText type="small" themeColor="textSecondary">
-            of {formatMacro(summary.calories.target)} kcal
-          </ThemedText>
+          <Measure value={formatMacro(summary.calories.target)} unit="kcal target" size="sm" />
         </View>
       </View>
       {RINGS.map((ring) => {
         const item = summary[ring.key];
         return (
-          <ThemedText key={ring.key} type="small">
-            {ring.label} {formatMacro(item.consumed)} / {formatMacro(item.target)} g · {Math.round(item.ratio * 100)}%
-          </ThemedText>
+          <View key={ring.key} style={styles.legend}>
+            <View style={[styles.dot, { backgroundColor: ring.color }]} />
+            <Text
+              maxFontSizeMultiplier={FontScaleCap.numeric}
+              style={[styles.figureMd, { color: theme.text, fontFamily: AppFonts.mono.bold }]}
+            >
+              {formatMacro(item.consumed)}
+            </Text>
+            <Text
+              maxFontSizeMultiplier={FontScaleCap.compact}
+              style={[styles.unit, { color: theme.textSecondary, fontFamily: AppFonts.sans.semiBold }]}
+            >
+              /
+            </Text>
+            <Text
+              maxFontSizeMultiplier={FontScaleCap.numeric}
+              style={[styles.figureMd, { color: theme.text, fontFamily: AppFonts.mono.bold }]}
+            >
+              {formatMacro(item.target)}
+            </Text>
+            <Text
+              maxFontSizeMultiplier={FontScaleCap.compact}
+              style={[styles.unit, { color: theme.textSecondary, fontFamily: AppFonts.sans.semiBold }]}
+            >
+              {ring.unit}
+            </Text>
+            <Text
+              maxFontSizeMultiplier={FontScaleCap.numeric}
+              style={[styles.figureSm, { color: theme.textSecondary, fontFamily: AppFonts.mono.bold }]}
+            >
+              {Math.round(item.ratio * 100)}
+            </Text>
+            <Text
+              maxFontSizeMultiplier={FontScaleCap.compact}
+              style={[styles.unit, { color: theme.textSecondary, fontFamily: AppFonts.sans.semiBold }]}
+            >
+              %
+            </Text>
+          </View>
         );
       })}
     </View>
@@ -86,14 +123,7 @@ function ProgressRing({ radius, color, fill }: { radius: number; color: string; 
 
   return (
     <>
-      <Circle
-        cx={CENTER}
-        cy={CENTER}
-        r={radius}
-        stroke="#d6d3d1"
-        strokeWidth={STROKE}
-        fill="none"
-      />
+      <Circle cx={CENTER} cy={CENTER} r={radius} stroke="#d6d3d1" strokeWidth={STROKE} fill="none" />
       {live ? (
         <AnimatedCircle {...arc} animatedProps={animatedProps} />
       ) : (
@@ -118,7 +148,7 @@ function AnimatedCalories({ value }: { value: number }) {
     },
   );
 
-  return <ThemedText type="subtitle">{shown}</ThemedText>;
+  return <Measure value={shown} unit="kcal" size="lg" />;
 }
 
 const styles = StyleSheet.create({
@@ -135,5 +165,42 @@ const styles = StyleSheet.create({
   center: {
     position: "absolute",
     alignItems: "center",
+    gap: Spacing.one,
+  },
+  legend: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: 6,
+    rowGap: 2,
+    alignSelf: "stretch",
+  },
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    alignSelf: "center",
+    marginRight: 2,
+  },
+  figureMd: {
+    fontSize: 20,
+    lineHeight: 24,
+    letterSpacing: -0.6,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+  figureSm: {
+    fontSize: 16,
+    lineHeight: 20,
+    letterSpacing: -0.4,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+  unit: {
+    fontSize: 10,
+    lineHeight: 12,
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+    fontWeight: "600",
   },
 });

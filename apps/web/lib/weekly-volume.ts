@@ -38,8 +38,12 @@ export interface WeekChange {
   percent: number | null;
 }
 
-export function weeklyVolume(sets: readonly VolumeSet[], today: Date): VolumeWeek[] {
-  const weeks = weekBuckets(today);
+export function weeklyVolume(
+  sets: readonly VolumeSet[],
+  today: Date,
+  weekCount: number = WEEK_COUNT,
+): VolumeWeek[] {
+  const weeks = weekBuckets(today, weekCount);
   const totals = new Map<string, { total: number; byMuscle: Map<string, number> }>();
   for (const week of weeks) totals.set(week.weekStart, { total: 0, byMuscle: new Map() });
 
@@ -118,8 +122,8 @@ export function overloadComparison(points: readonly ChartPoint[]): {
   return { latest, prior, difference: round(latest - prior) };
 }
 
-export function volumeWindow(today: Date): { start: string; end: string } {
-  const weeks = weekBuckets(today);
+export function volumeWindow(today: Date, weekCount: number = WEEK_COUNT): { start: string; end: string } {
+  const weeks = weekBuckets(today, weekCount);
   const start = weeks[0]?.weekStart ?? formatISODate(startOfMonday(today));
   const last = weeks.at(-1)?.weekStart ?? start;
   const lastDate = parseISODate(last) ?? startOfMonday(today);
@@ -136,10 +140,11 @@ export function muscleLabel(muscle: string): string {
   return muscle.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function weekBuckets(today: Date): { weekStart: string; label: string }[] {
+function weekBuckets(today: Date, weekCount: number = WEEK_COUNT): { weekStart: string; label: string }[] {
+  const count = Math.max(1, Math.floor(weekCount));
   const current = startOfMonday(today);
-  const first = addDays(current, -7 * (WEEK_COUNT - 1));
-  return Array.from({ length: WEEK_COUNT }, (_, index) => {
+  const first = addDays(current, -7 * (count - 1));
+  return Array.from({ length: count }, (_, index) => {
     const start = addDays(first, index * 7);
     return { weekStart: formatISODate(start), label: formatWeekLabel(start) };
   });

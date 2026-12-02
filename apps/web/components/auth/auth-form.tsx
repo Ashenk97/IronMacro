@@ -199,7 +199,7 @@ function AuthCard({
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <p className="text-sm font-medium text-muted-foreground">IronMacro</p>
+        <p className="text-meta text-muted-foreground">IronMacro</p>
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>

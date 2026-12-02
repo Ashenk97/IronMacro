@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
+import { Typography, typographyStyles } from "@/components/typography";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { BAR_OPTIONS, formatKg, loadBarbell, type SleevePlate } from "@ironmacro/db";
@@ -25,9 +26,12 @@ export function BarbellLoader() {
           keyboardType="decimal-pad"
           placeholder="100"
           placeholderTextColor={theme.textSecondary}
-          style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+          maxFontSizeMultiplier={1.2}
+          style={[styles.input, typographyStyles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
         />
-        <ThemedText type="small">kg</ThemedText>
+        <Typography variant="label" themeColor="textSecondary">
+          kg
+        </Typography>
       </View>
       <View style={styles.bars}>
         {BAR_OPTIONS.map((option) => {

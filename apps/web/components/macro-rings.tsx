@@ -2,6 +2,7 @@
 
 import { formatMacro, MACRO_COLORS, type DailyMacros } from "@ironmacro/db";
 
+import { Measure } from "@/components/measure";
 import { PressScale } from "@/components/press-scale";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { useEffect, useState } from "react";
@@ -11,9 +12,9 @@ const CENTER = SIZE / 2;
 const STROKE = 14;
 
 const RINGS = [
-  { key: "protein" as const, label: "Protein", radius: 118, color: MACRO_COLORS.protein },
-  { key: "carbs" as const, label: "Carbs", radius: 96, color: MACRO_COLORS.carbs },
-  { key: "fat" as const, label: "Fat", radius: 74, color: MACRO_COLORS.fat },
+  { key: "protein" as const, unit: "g protein", radius: 118, color: MACRO_COLORS.protein },
+  { key: "carbs" as const, unit: "g carbs", radius: 96, color: MACRO_COLORS.carbs },
+  { key: "fat" as const, unit: "g fat", radius: 74, color: MACRO_COLORS.fat },
 ];
 
 export function MacroRings({ summary }: { summary: DailyMacros }) {
@@ -33,22 +34,26 @@ export function MacroRings({ summary }: { summary: DailyMacros }) {
             />
           ))}
         </svg>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2">
           <AnimatedCalories value={summary.calories.consumed} />
-          <p className="text-sm text-muted-foreground">of {formatMacro(summary.calories.target)} kcal</p>
+          <Measure value={formatMacro(summary.calories.target)} unit="kcal target" size="sm" />
         </div>
       </div>
-      <ul className="grid w-full gap-2 sm:grid-cols-3">
+      <ul className="grid w-full gap-3 sm:grid-cols-3">
         {RINGS.map((ring) => {
           const item = summary[ring.key];
           return (
             <li key={ring.key}>
-              <PressScale className="flex items-center gap-2 text-sm">
-              <span className="size-3 rounded-full" style={{ backgroundColor: ring.color }} />
-              <span>
-                {ring.label} {formatMacro(item.consumed)} / {formatMacro(item.target)} g
-                <span className="text-muted-foreground"> · {Math.round(item.ratio * 100)}%</span>
-              </span>
+              <PressScale className="flex items-baseline gap-2">
+                <span className="size-3 shrink-0 self-center rounded-full" style={{ backgroundColor: ring.color }} />
+                <span className="inline-flex flex-wrap items-baseline gap-1.5">
+                  <span className="text-figure-md">{formatMacro(item.consumed)}</span>
+                  <span className="text-unit text-muted-foreground">/</span>
+                  <span className="text-figure-md">{formatMacro(item.target)}</span>
+                  <span className="text-unit text-muted-foreground">{ring.unit}</span>
+                  <span className="text-figure-sm text-muted-foreground">{Math.round(item.ratio * 100)}</span>
+                  <span className="text-unit text-muted-foreground">%</span>
+                </span>
               </PressScale>
             </li>
           );
@@ -104,9 +109,5 @@ function AnimatedCalories({ value }: { value: number }) {
     return unsubscribe;
   }, [rounded]);
 
-  return (
-    <p className="text-4xl font-semibold tracking-tight tabular-nums" aria-hidden="true">
-      {shown}
-    </p>
-  );
+  return <Measure value={shown} unit="kcal" size="lg" aria-hidden="true" />;
 }

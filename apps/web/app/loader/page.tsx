@@ -23,8 +23,8 @@ export default function LoaderPage() {
         </Link>
       </div>
       <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">IronMacro</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Barbell loader</h1>
+        <p className="text-meta text-muted-foreground">IronMacro</p>
+        <h1 className="text-page-title">Barbell loader</h1>
         <p className="max-w-2xl text-muted-foreground">
           Enter the weight you want on the bar. The largest plate that fits goes on first, against
           the collar, and the same plates go on both sleeves.

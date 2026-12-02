@@ -30,7 +30,7 @@ export function WorkoutResume() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="resume-workout-title"
-        className="w-full max-w-md rounded-xl border border-border bg-background p-6 shadow-lg"
+        className="w-full max-w-md rounded-xl border border-border bg-background p-6 shadow-lg dark:border-zinc-900 dark:bg-zinc-950 dark:shadow-none"
       >
         <h2 id="resume-workout-title" className="text-xl font-semibold">
           Resume Workout

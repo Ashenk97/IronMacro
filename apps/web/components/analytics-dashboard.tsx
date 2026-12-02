@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 
+import { Measure } from "@/components/measure";
 import { MuscleHeatmap } from "@/components/muscle-heatmap";
 import { PressScale } from "@/components/press-scale";
 import { AnalyticsSkeleton } from "@/components/skeleton";
@@ -28,8 +29,8 @@ export function AnalyticsDashboard() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10">
       <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">IronMacro</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Training volume</h1>
+        <p className="text-meta text-muted-foreground">IronMacro</p>
+        <h1 className="text-page-title">Training volume</h1>
         <p className="max-w-2xl text-muted-foreground">
           Weekly working volume is sets × reps × weight, in kilograms. Each set counts once in the
           total. A set is also counted in full for every primary muscle. The dashed line is the
@@ -53,7 +54,7 @@ export function AnalyticsDashboard() {
 
           <section className="flex flex-col gap-4 rounded-xl border border-border p-4">
             <div className="flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">
+              <h2 className="text-section-title">
                 {selected ? muscleLabel(selected) : "All muscles"} · 12 weeks
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -81,11 +82,20 @@ export function AnalyticsDashboard() {
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  const match = /^([\d.,]+)\s*(.*)$/.exec(value.trim());
+  const figure = match?.[1];
+  const unit = match?.[2]?.trim();
   return (
     <PressScale>
     <div className="rounded-xl border border-border bg-card px-4 py-3">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-2xl font-semibold tracking-tight">{value}</p>
+      <p className="text-unit text-muted-foreground">{label}</p>
+      <p className="mt-1">
+        {figure && unit ? (
+          <Measure value={figure} unit={unit} size="lg" />
+        ) : (
+          <span className="text-figure">{value}</span>
+        )}
+      </p>
     </div>
     </PressScale>
   );

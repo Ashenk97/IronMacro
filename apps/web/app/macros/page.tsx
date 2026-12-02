@@ -23,8 +23,8 @@ export default function MacrosPage() {
         </Link>
       </div>
       <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">IronMacro</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Daily macros</h1>
+        <p className="text-meta text-muted-foreground">IronMacro</p>
+        <h1 className="text-page-title">Daily macros</h1>
         <p className="max-w-2xl text-muted-foreground">
           Three rings track protein, carbs, and fat. The number in the center is calories. They move
           when you check off a meal from today.

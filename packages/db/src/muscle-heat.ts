@@ -111,6 +111,13 @@ export function muscleHeatWindow(today: Date): { start: string; end: string } {
   return { start: formatISODate(addDays(end, -6)), end: formatISODate(end) };
 }
 
+/** Inclusive rolling window of `dayCount` calendar days ending today. */
+export function rollingMuscleWindow(today: Date, dayCount: number): { start: string; end: string } {
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = Math.max(1, Math.floor(dayCount));
+  return { start: formatISODate(addDays(end, -(days - 1))), end: formatISODate(end) };
+}
+
 export function heatFill(volume: number, max: number): string {
   if (!(volume > 0) || !(max > 0)) return HEAT_IDLE;
   const scale = Math.min(1, volume / max);
@@ -125,6 +132,18 @@ export function heatFill(volume: number, max: number): string {
  */
 export function weeklyMuscleVolume(sets: readonly HeatmapSet[], today: Date): WeeklyMuscleHeat {
   const { start, end } = muscleHeatWindow(today);
+  return muscleVolumeInWindow(sets, start, end);
+}
+
+/**
+ * Working tonnage (weight × reps) attributed to each tracked muscle inside
+ * an inclusive date window. Pass start=null for an unbounded past.
+ */
+export function muscleVolumeInWindow(
+  sets: readonly HeatmapSet[],
+  start: string | null,
+  end: string,
+): WeeklyMuscleHeat {
   const totals = new Map<TrackedMuscleId, number>();
   for (const muscle of TRACKED_MUSCLES) totals.set(muscle.id, 0);
 
@@ -134,7 +153,7 @@ export function weeklyMuscleVolume(sets: readonly HeatmapSet[], today: Date): We
     const performedOn = parseISODate(set.performedOn);
     if (!performedOn) continue;
     const date = formatISODate(performedOn);
-    if (date < start || date > end) continue;
+    if ((start != null && date < start) || date > end) continue;
     const volume = setVolume(set.weightKg, set.reps);
     if (volume <= 0) continue;
     total = round(total + volume);
@@ -145,7 +164,7 @@ export function weeklyMuscleVolume(sets: readonly HeatmapSet[], today: Date): We
 
   const max = Math.max(0, ...totals.values());
   return {
-    start,
+    start: start ?? end,
     end,
     total,
     max,
@@ -189,13 +208,18 @@ export function regionHeat(heat: WeeklyMuscleHeat, id: string): MuscleHeatRegion
   return heat.regions.find((region) => region.id === id) ?? null;
 }
 
-function regionsFor(muscles: readonly string[]): TrackedMuscleId[] {
+/** Map catalog primary_muscles strings onto tracked figure region ids. */
+export function trackedRegionsFor(muscles: readonly string[]): TrackedMuscleId[] {
   const regions = new Set<TrackedMuscleId>();
   for (const muscle of muscles) {
     const name = muscle.trim().toLowerCase();
     for (const region of REGION_ALIASES[name] ?? []) regions.add(region);
   }
   return [...regions];
+}
+
+function regionsFor(muscles: readonly string[]): TrackedMuscleId[] {
+  return trackedRegionsFor(muscles);
 }
 
 function setVolume(weightKg: number, reps: number): number {

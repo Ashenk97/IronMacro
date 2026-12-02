@@ -1,18 +1,21 @@
 {
   "expo": {
     "name": "IronMacro",
-    "slug": "ironmacro",
+    "slug": "iron-macro",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ironmacro",
     "userInterfaceStyle": "automatic",
+    "backgroundColor": "#000000",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.ironmacro.app"
+      "bundleIdentifier": "com.ironmacro.app",
+      "backgroundColor": "#000000"
     },
     "android": {
       "package": "com.ironmacro.app",
+      "backgroundColor": "#000000",
       "intentFilters": [
         {
           "action": "VIEW",
@@ -24,11 +27,14 @@
               "pathPrefix": "/callback"
             }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -52,16 +58,37 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#000000",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-system-ui",
+        {
+          "backgroundColor": "#000000"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "headers": {
+          "Cross-Origin-Embedder-Policy": "credentialless",
+          "Cross-Origin-Opener-Policy": "same-origin"
+        },
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e241473d-1aec-4158-9a14-258e4296ae8c"
+      }
+    },
+    "owner": "ashens-team"
   }
 }

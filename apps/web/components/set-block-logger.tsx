@@ -6,17 +6,27 @@ import {
   Droppable,
   type DropResult,
 } from "@hello-pangea/dnd";
+import { EmptyStateCard } from "@/components/empty-state";
 import { InvisibleInput } from "@/components/invisible-input";
+import { MasterSearch } from "@/components/master-search";
+import { Measure } from "@/components/measure";
+import { PrBadge } from "@/components/pr-badge";
+import { PrToast } from "@/components/pr-toast";
 import { PressScale } from "@/components/press-scale";
 import {
+  detectPersonalRecords,
   formatRest,
   NEW_BLOCK_ID,
   performView,
   restTickDelay,
   useSetBlocks,
   type PerformExercise,
+  type SetBlockSession,
 } from "@ironmacro/db";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+
+import { exerciseResultLabel, searchExercises, type ExerciseChoice } from "@/lib/exercise-search";
+import { persistWorkoutSet } from "@/lib/workout-persist";
 
 export function SetBlockLogger() {
   const session = useSetBlocks((state) => state.session);
@@ -34,7 +44,46 @@ export function SetBlockLogger() {
   const skipRest = useSetBlocks((state) => state.skipRest);
   const tickRest = useSetBlocks((state) => state.tickRest);
   const [name, setName] = useState("");
+  const [prBadges, setPrBadges] = useState<Record<string, string>>({});
+  const [prToast, setPrToast] = useState<string | null>(null);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const hideToast = useCallback(() => setPrToast(null), []);
   const view = performView(session);
+
+  function addCatalogExercise(exercise: ExerciseChoice) {
+    addExercise({ exerciseId: exercise.id, name: exercise.name });
+    setName("");
+  }
+
+  function logSet() {
+    const prior = useSetBlocks.getState().session;
+    const priorView = performView(prior);
+    const active =
+      priorView?.exercises.find((item) => item.active) ??
+      priorView?.exercises[prior.exerciseIndex] ??
+      null;
+    const history = active ? exerciseHistory(prior, active.exercise.exerciseId) : [];
+    const result = commit();
+    if (!result.saved || !result.exercise) return;
+    const pr = detectPersonalRecords(result.saved, history);
+    if (pr.badge) {
+      setPrBadges((current) => ({ ...current, [result.exercise!.id]: pr.badge! }));
+      setPrToast(pr.badge);
+    }
+    void persistWorkoutSet({
+      exerciseId: result.exercise.exerciseId,
+      exerciseName: result.exercise.name,
+      weightKg: result.saved.weightKg,
+      reps: result.saved.reps,
+      setKind: result.saved.setKind === "dropset" ? "dropset" : "working",
+    }).then((synced) => {
+      setSyncNotice(synced.notice);
+      if (synced.badge && !pr.badge) {
+        setPrBadges((current) => ({ ...current, [result.exercise!.id]: synced.badge! }));
+        setPrToast(synced.badge);
+      }
+    });
+  }
 
   useEffect(() => {
     if (!session.rest.running) return;
@@ -56,35 +105,36 @@ export function SetBlockLogger() {
     moveExercise(result.source.droppableId, result.source.index, destination.droppableId, destination.index);
   }
 
-  function addNamed() {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    addExercise({ exerciseId: 0, name: trimmed });
-    setName("");
-  }
-
   return (
     <div className="flex flex-col gap-6">
-      <form
-        className="flex flex-col gap-3 sm:flex-row"
-        onSubmit={(event) => {
-          event.preventDefault();
-          addNamed();
-        }}
-      >
-        <InvisibleInput
-          label="Exercise"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          className="min-w-0 flex-1"
-        />
-        <button type="submit" className="rounded-lg border border-border px-4 py-2 text-sm sm:self-end">
-          Add to a set block
-        </button>
-      </form>
+      <MasterSearch
+        label="Exercise"
+        placeholder="Search the exercise catalog"
+        value={name}
+        onValueChange={setName}
+        search={searchExercises}
+        itemLabel={exerciseResultLabel}
+        onSelect={addCatalogExercise}
+        variant="line"
+      />
+      {syncNotice ? <p className="text-sm text-muted-foreground">{syncNotice}</p> : null}
 
       <DragDropContext onDragEnd={onDragEnd}>
         <div className="flex flex-col gap-4">
+          {session.blocks.length === 0 ? (
+            <EmptyStateCard
+              scene="empty-workout"
+              headline="No sets logged"
+              description="Pick an exercise from the catalog to open a set block. Drag exercises together later to bracket a superset."
+              actionLabel="+ Search exercises above"
+              entryLabel="Exercise"
+              entryPlaceholder="Barbell squat"
+              onSubmit={(value) => {
+                addExercise({ exerciseId: 0, name: value });
+                setName("");
+              }}
+            />
+          ) : null}
           {session.blocks.map((block, blockIndex) => (
             <section key={block.id} className="rounded-xl border border-border p-4">
               <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -147,7 +197,18 @@ export function SetBlockLogger() {
                   {block.rounds.map((round, roundIndex) => (
                     <li key={`${block.id}-${roundIndex}`}>
                       <PressScale>
-                      Round {roundIndex + 1}: {round.entries.map((entry) => `${entry.weightKg} kg × ${entry.reps}`).join(" · ")}
+                      <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                        <span className="text-unit text-muted-foreground">Round {roundIndex + 1}</span>
+                        {round.entries.map((entry, entryIndex) => (
+                          <span key={`${block.id}-${roundIndex}-${entryIndex}`} className="inline-flex items-baseline gap-1.5">
+                            <span className="text-figure-sm">{entry.weightKg}</span>
+                            <span className="text-unit text-muted-foreground">kg</span>
+                            <span className="text-unit text-muted-foreground">×</span>
+                            <span className="text-figure-sm">{entry.reps}</span>
+                            <span className="text-unit text-muted-foreground">reps</span>
+                          </span>
+                        ))}
+                      </span>
                       </PressScale>
                     </li>
                   ))}
@@ -174,7 +235,7 @@ export function SetBlockLogger() {
         <section className="rounded-xl border border-border p-4">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold">Logging</h2>
+              <h2 className="text-section-title">Logging</h2>
               <p className="text-sm text-muted-foreground">{view.prompt}</p>
             </div>
             <button type="button" className="text-sm underline-offset-4 hover:underline" onClick={stop}>
@@ -183,7 +244,12 @@ export function SetBlockLogger() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {view.exercises.map((item) => (
-              <ExerciseFields key={item.exercise.id} item={item} onDraft={setActiveDraft} />
+              <ExerciseFields
+                key={item.exercise.id}
+                item={item}
+                prBadge={prBadges[item.exercise.id] ?? null}
+                onDraft={setActiveDraft}
+              />
             ))}
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -191,7 +257,7 @@ export function SetBlockLogger() {
             <button
               type="button"
               disabled={!view.canCommit}
-              onClick={() => commit()}
+              onClick={logSet}
               className="rounded-lg bg-foreground px-4 py-2 text-sm text-background disabled:opacity-40"
             >
               {view.block.kind === "dropset" ? "Log drop" : view.block.kind === "superset" ? "Log exercise" : "Log set"}
@@ -208,7 +274,11 @@ export function SetBlockLogger() {
               onClick={startRest}
               className="rounded-lg border border-border px-4 py-2 text-sm disabled:opacity-40"
             >
-              {session.rest.running ? `Rest ${formatRest(session.rest.secondsRemaining)}` : "Start rest"}
+              {session.rest.running ? (
+                <Measure value={formatRest(session.rest.secondsRemaining)} unit="rest" size="sm" />
+              ) : (
+                "Start rest"
+              )}
             </button>
             {session.rest.ready || session.rest.running ? (
               <button type="button" onClick={skipRest} className="rounded-lg border border-border px-4 py-2 text-sm">
@@ -219,18 +289,20 @@ export function SetBlockLogger() {
           <p className="mt-3 text-sm text-muted-foreground">{view.restReason}</p>
         </section>
       ) : null}
+      <PrToast message={prToast} onHide={hideToast} />
     </div>
   );
 }
 
 function ExerciseFields({
   item,
+  prBadge,
   onDraft,
 }: {
   item: PerformExercise;
+  prBadge: string | null;
   onDraft: (patch: { weight?: string; reps?: string }) => void;
 }) {
-  const logged = item.logged ? `${item.logged.weightKg} kg × ${item.logged.reps}` : "Not logged this round";
   return (
     <fieldset
       aria-current={item.active ? "true" : undefined}
@@ -256,7 +328,39 @@ function ExerciseFields({
           onChange={(event) => onDraft({ reps: event.target.value })}
         />
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">{logged}</p>
+      {item.logged ? (
+        <p className="mt-2 inline-flex flex-wrap items-baseline gap-1.5" data-numeric>
+          <span className="text-figure-sm">{item.logged.weightKg}</span>
+          <span className="text-unit text-muted-foreground">kg</span>
+          <span className="text-unit text-muted-foreground">×</span>
+          <span className="text-figure-sm">{item.logged.reps}</span>
+          <span className="text-unit text-muted-foreground">reps</span>
+          {prBadge ? <PrBadge label={prBadge} className="ml-1" /> : null}
+        </p>
+      ) : (
+        <p className="mt-2 text-unit text-muted-foreground">Not logged this round</p>
+      )}
     </fieldset>
   );
+}
+
+function exerciseHistory(session: SetBlockSession, exerciseId: number) {
+  const samples: { weightKg: number; reps: number }[] = [];
+  for (const block of session.blocks) {
+    const keys = new Set(
+      block.exercises.filter((exercise) => exercise.exerciseId === exerciseId).map((exercise) => exercise.id),
+    );
+    for (const round of block.rounds) {
+      for (const entry of round.entries) {
+        if (keys.has(entry.exerciseKey)) samples.push({ weightKg: entry.weightKg, reps: entry.reps });
+      }
+    }
+    for (const entry of block.openRound?.entries ?? []) {
+      if (keys.has(entry.exerciseKey)) samples.push({ weightKg: entry.weightKg, reps: entry.reps });
+    }
+    for (const entry of block.openRound?.drops ?? []) {
+      if (keys.has(entry.exerciseKey)) samples.push({ weightKg: entry.weightKg, reps: entry.reps });
+    }
+  }
+  return samples;
 }

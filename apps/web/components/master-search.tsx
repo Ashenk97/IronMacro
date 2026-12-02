@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
+import { EmptyStateCard } from "@/components/empty-state";
 import { InvisibleInput } from "@/components/invisible-input";
 import { PressScale } from "@/components/press-scale";
 import { formatAmount } from "@/lib/nutrition";
@@ -151,10 +152,19 @@ export function MasterSearch<T extends { id: number }>({
         </p>
       ) : null}
       {showEmpty ? (
-        <p className="text-sm text-muted-foreground">No catalog foods match that search.</p>
+        <EmptyStateCard
+          scene="empty-search"
+          headline="No matches"
+          description="No catalog foods match that search. Try another name."
+          actionLabel="+ Try another search"
+          entryLabel="Search"
+          entryPlaceholder="Search the food catalog"
+          onSubmit={(value) => onValueChange(value)}
+          className="py-6"
+        />
       ) : null}
       {listOpen ? (
-        <div className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-md">
+        <div className="absolute top-full right-0 left-0 z-30 mt-1 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-md dark:shadow-none">
           <p className="border-b border-border px-2 py-1 text-xs text-muted-foreground">
             {formatAmount(results.length)} ingredients
           </p>

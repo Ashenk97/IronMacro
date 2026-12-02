@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import { BatchPrepCalculator } from "@/components/batch-prep-calculator";
+import { EmptyStateCard, EmptyStateIllustration } from "@/components/empty-state";
 import { MasterSearch, mealResultLabel } from "@/components/master-search";
+import { Measure, MeasureRow } from "@/components/measure";
 import { PressScale } from "@/components/press-scale";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +37,7 @@ export function NutritionDashboard() {
   const [configured, setConfigured] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [ready, setReady] = useState(false);
+  const [mealSeed, setMealSeed] = useState<{ slot: MealSlot; query: string } | null>(null);
   const mealsRef = useRef(meals);
   const taken = useSupplementStack((state) => state.taken);
   const stackReady = useSupplementStack((state) => state.ready);
@@ -99,10 +102,11 @@ export function NutritionDashboard() {
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-medium text-muted-foreground">IronMacro</p>
-          <h1 className="text-3xl font-semibold tracking-tight">Meal prep</h1>
-          <p className="text-muted-foreground">
-            {day ? formatDay(day) : "Today"} · {formatAmount(totals.calories)} kcal logged
+          <p className="text-meta text-muted-foreground">IronMacro</p>
+          <h1 className="text-page-title">Meal prep</h1>
+          <p className="flex flex-wrap items-baseline gap-3 text-muted-foreground">
+            <span>{day ? formatDay(day) : "Today"}</span>
+            <Measure value={formatAmount(totals.calories)} unit="kcal logged" size="sm" />
           </p>
         </div>
         <label className="flex flex-col gap-1 text-sm">
@@ -145,13 +149,14 @@ export function NutritionDashboard() {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
         <section className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">Meals</h2>
+          <h2 className="text-section-title">Meals</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {MEAL_SLOTS.map((slot) => (
               <MealSlotCard
                 key={slot}
                 slot={slot}
                 meals={meals.filter((meal) => meal.mealSlot === slot)}
+                onRequestLog={(name) => setMealSeed({ slot, query: name })}
                 onRemove={(id) => {
                   if (!day) return;
                   const previous = mealsRef.current;
@@ -168,6 +173,7 @@ export function NutritionDashboard() {
           </div>
           <MealForm
             disabled={!day || !ready}
+            seed={mealSeed}
             onAdd={async (draft) => {
               if (!day) return;
               const tempId = -Date.now();
@@ -196,11 +202,14 @@ export function NutritionDashboard() {
 
         <section className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-lg font-semibold">Supplement stack</h2>
+            <h2 className="text-section-title">Supplement stack</h2>
             <p className="text-sm text-muted-foreground">
               {takenCount} of {SUPPLEMENT_STACK.length}
             </p>
           </div>
+          {takenCount === 0 ? (
+            <EmptyStateIllustration scene="empty-supplements" className="max-w-[180px] py-2" />
+          ) : null}
           <ul className="flex flex-col gap-2">
             {SUPPLEMENT_STACK.map((item) => {
               const checked = taken[item.slug] === true;
@@ -290,9 +299,9 @@ function MacroStat({ label, value, unit }: { label: string; value: string; unit:
   return (
     <PressScale>
     <div className="rounded-xl border border-border bg-card px-4 py-3">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-2xl font-semibold tracking-tight">
-        {value} <span className="text-sm font-normal text-muted-foreground">{unit}</span>
+      <p className="text-unit text-muted-foreground">{label}</p>
+      <p className="mt-1">
+        <Measure value={value} unit={unit} size="lg" />
       </p>
     </div>
     </PressScale>
@@ -303,10 +312,12 @@ function MealSlotCard({
   slot,
   meals,
   onRemove,
+  onRequestLog,
 }: {
   slot: MealSlot;
   meals: MealEntry[];
   onRemove: (id: number) => void;
+  onRequestLog: (name: string) => void;
 }) {
   const title = slot.charAt(0).toUpperCase() + slot.slice(1);
   return (
@@ -314,7 +325,16 @@ function MealSlotCard({
     <article className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
       <h3 className="font-medium">{title}</h3>
       {meals.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing logged</p>
+        <EmptyStateCard
+          scene="empty-prep"
+          headline="Nothing logged"
+          description={`Add a food name to start logging ${slot}.`}
+          actionLabel="+ Add first food"
+          entryLabel="Food"
+          entryPlaceholder="Greek yogurt"
+          onSubmit={onRequestLog}
+          className="py-4"
+        />
       ) : (
         <ul className="flex flex-col gap-2">
           {meals.map((meal) => (
@@ -322,8 +342,14 @@ function MealSlotCard({
               <PressScale className="flex items-start justify-between gap-3 text-sm">
               <span>
                 <span className="font-medium">{meal.name}</span>
-                <span className="block text-muted-foreground">
-                  {formatAmount(meal.servings)} servings · {formatAmount(meal.calories)} kcal
+                <span className="mt-1 block">
+                  <MeasureRow
+                    size="sm"
+                    items={[
+                      { value: formatAmount(meal.servings), unit: "servings" },
+                      { value: formatAmount(meal.calories), unit: "kcal" },
+                    ]}
+                  />
                 </span>
               </span>
               <Button variant="ghost" size="xs" onClick={() => onRemove(meal.id)}>
@@ -341,15 +367,24 @@ function MealSlotCard({
 
 function MealForm({
   disabled,
+  seed,
   onAdd,
 }: {
   disabled: boolean;
+  seed: { slot: MealSlot; query: string } | null;
   onAdd: (draft: { mealSlot: MealSlot; food: FoodChoice; servings: number }) => Promise<void>;
 }) {
   const [slot, setSlot] = useState<MealSlot>("breakfast");
   const [query, setQuery] = useState("");
   const [food, setFood] = useState<FoodChoice | null>(null);
   const [servings, setServings] = useState("1");
+
+  useEffect(() => {
+    if (!seed) return;
+    setSlot(seed.slot);
+    setQuery(seed.query);
+    setFood(null);
+  }, [seed]);
 
   return (
     <form

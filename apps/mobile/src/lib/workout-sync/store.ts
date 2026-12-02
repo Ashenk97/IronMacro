@@ -1,3 +1,5 @@
+import { detectPersonalRecords, type PrType } from "@ironmacro/db";
+
 export type SqlValue = string | number | null;
 
 export interface SqlExecutor {
@@ -35,6 +37,8 @@ export interface StoredSet {
   weightKg: number;
   reps: number;
   setKind: "working" | "dropset";
+  isPr: boolean;
+  prType: "weight" | "reps" | "volume" | "e1rm" | null;
   createdAt: string;
 }
 
@@ -63,6 +67,7 @@ export interface WorkoutStore {
   }): Promise<void>;
   listToday(performedOn: string): Promise<StoredSet[]>;
   listBetween(start: string, end: string): Promise<DatedWorkoutSet[]>;
+  listExerciseHistory(exerciseId: number): Promise<{ weightKg: number; reps: number }[]>;
   sessionByLocalId(localId: string): Promise<StoredSession | null>;
   setByLocalId(localId: string): Promise<StoredSet | null>;
   listPending(limit: number): Promise<QueuedMutation[]>;
@@ -97,6 +102,8 @@ create table if not exists workout_sets (
   set_kind text not null default 'working',
   weight_kg real not null,
   reps integer not null,
+  is_pr integer not null default 0,
+  pr_type text,
   created_at text not null
 );
 
@@ -135,6 +142,8 @@ interface SetRow {
   set_kind: string | null;
   weight_kg: number;
   reps: number;
+  is_pr: number | null;
+  pr_type: string | null;
   created_at: string;
 }
 
@@ -147,14 +156,21 @@ interface QueueRow {
 
 export async function openWorkoutStore(sql: SqlExecutor): Promise<WorkoutStore> {
   await sql.exec(SCHEMA);
-  await ensureSetKindColumn(sql);
+  await ensureWorkoutSetColumns(sql);
   return createWorkoutStore(sql);
 }
 
-async function ensureSetKindColumn(sql: SqlExecutor): Promise<void> {
+async function ensureWorkoutSetColumns(sql: SqlExecutor): Promise<void> {
   const columns = await sql.all<{ name: string }>("pragma table_info(workout_sets)");
-  if (!columns.some((column) => column.name === "set_kind")) {
+  const names = new Set(columns.map((column) => column.name));
+  if (!names.has("set_kind")) {
     await sql.exec("alter table workout_sets add column set_kind text not null default 'working'");
+  }
+  if (!names.has("is_pr")) {
+    await sql.exec("alter table workout_sets add column is_pr integer not null default 0");
+  }
+  if (!names.has("pr_type")) {
+    await sql.exec("alter table workout_sets add column pr_type text");
   }
 }
 
@@ -182,7 +198,7 @@ export function createWorkoutStore(sql: SqlExecutor): WorkoutStore {
     async listToday(performedOn) {
       const rows = await sql.all<SetRow>(
         `select local_id, session_local_id, remote_id, exercise_id, exercise_name,
-                set_number, set_kind, weight_kg, reps, created_at
+                set_number, set_kind, weight_kg, reps, is_pr, pr_type, created_at
            from workout_sets
           where session_local_id in (
             select local_id from workout_sessions where performed_on = ?
@@ -191,6 +207,19 @@ export function createWorkoutStore(sql: SqlExecutor): WorkoutStore {
         [performedOn],
       );
       return rows.map(toSet);
+    },
+    async listExerciseHistory(exerciseId) {
+      const rows = await sql.all<{ weight_kg: number; reps: number }>(
+        `select weight_kg, reps
+           from workout_sets
+          where exercise_id = ?
+          order by created_at asc`,
+        [exerciseId],
+      );
+      return rows.map((row) => ({
+        weightKg: Number(row.weight_kg),
+        reps: Number(row.reps),
+      }));
     },
     async listBetween(start, end) {
       const rows = await sql.all<{
@@ -227,7 +256,7 @@ export function createWorkoutStore(sql: SqlExecutor): WorkoutStore {
     async setByLocalId(localId) {
       const rows = await sql.all<SetRow>(
         `select local_id, session_local_id, remote_id, exercise_id, exercise_name,
-                set_number, set_kind, weight_kg, reps, created_at
+                set_number, set_kind, weight_kg, reps, is_pr, pr_type, created_at
            from workout_sets where local_id = ?`,
         [localId],
       );
@@ -315,13 +344,22 @@ async function insertSet(sql: SqlExecutor, input: NewSetInput): Promise<StoredSe
   const setNumber = await nextSetNumber(sql, session.localId, input.exerciseId);
   if (setNumber > 100) throw new Error("A workout can hold 100 sets of one exercise.");
 
+  const historyRows = await sql.all<{ weight_kg: number; reps: number }>(
+    `select weight_kg, reps from workout_sets where exercise_id = ? order by created_at asc`,
+    [input.exerciseId],
+  );
+  const pr = detectPersonalRecords(
+    { weightKg, reps: input.reps },
+    historyRows.map((row) => ({ weightKg: Number(row.weight_kg), reps: Number(row.reps) })),
+  );
+
   const localId = createLocalId();
   const createdAt = input.now.toISOString();
   await sql.run(
     `insert into workout_sets (
        local_id, session_local_id, remote_id, exercise_id, exercise_name,
-       set_number, set_kind, weight_kg, reps, created_at
-     ) values (?, ?, null, ?, ?, ?, ?, ?, ?, ?)`,
+       set_number, set_kind, weight_kg, reps, is_pr, pr_type, created_at
+     ) values (?, ?, null, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       localId,
       session.localId,
@@ -331,6 +369,8 @@ async function insertSet(sql: SqlExecutor, input: NewSetInput): Promise<StoredSe
       input.setKind === "dropset" ? "dropset" : "working",
       weightKg,
       input.reps,
+      pr.isPr ? 1 : 0,
+      pr.prType,
       createdAt,
     ],
   );
@@ -346,6 +386,8 @@ async function insertSet(sql: SqlExecutor, input: NewSetInput): Promise<StoredSe
     weightKg,
     reps: input.reps,
     setKind: input.setKind === "dropset" ? "dropset" : "working",
+    isPr: pr.isPr,
+    prType: pr.prType,
     createdAt,
   };
 }
@@ -353,7 +395,7 @@ async function insertSet(sql: SqlExecutor, input: NewSetInput): Promise<StoredSe
 async function deleteSet(sql: SqlExecutor, localId: string): Promise<void> {
   const rows = await sql.all<SetRow>(
     `select local_id, session_local_id, remote_id, exercise_id, exercise_name,
-            set_number, set_kind, weight_kg, reps, created_at
+            set_number, set_kind, weight_kg, reps, is_pr, pr_type, created_at
        from workout_sets where local_id = ?`,
     [localId],
   );
@@ -449,6 +491,7 @@ function toSession(row: SessionRow): StoredSession {
 }
 
 function toSet(row: SetRow): StoredSet {
+  const prType = parsePrType(row.pr_type);
   return {
     localId: row.local_id,
     sessionLocalId: row.session_local_id,
@@ -459,8 +502,15 @@ function toSet(row: SetRow): StoredSet {
     weightKg: Number(row.weight_kg),
     reps: Number(row.reps),
     setKind: row.set_kind === "dropset" ? "dropset" : "working",
+    isPr: Number(row.is_pr) === 1 || prType != null,
+    prType,
     createdAt: row.created_at,
   };
+}
+
+function parsePrType(value: string | null): PrType | null {
+  if (value === "weight" || value === "reps" || value === "volume" || value === "e1rm") return value;
+  return null;
 }
 
 function createLocalId(): string {

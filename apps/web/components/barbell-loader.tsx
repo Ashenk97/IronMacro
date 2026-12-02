@@ -25,7 +25,7 @@ export function BarbellLoader() {
               step={1.25}
               value={target}
               onChange={(event) => setTarget(event.target.value)}
-              className="w-32 rounded-lg border border-border bg-background px-3 py-2 text-base"
+              className="w-32 rounded-lg border border-border bg-background px-3 py-2 text-base tabular-nums"
             />
             <span className="text-muted-foreground">kg</span>
           </span>
@@ -52,7 +52,7 @@ export function BarbellLoader() {
 
       <PressScale>
       <section className="rounded-xl border border-border p-4">
-        <h2 className="text-lg font-semibold">Sleeve</h2>
+        <h2 className="text-section-title">Sleeve</h2>
         <p className="mt-1 text-sm text-muted-foreground">{message}</p>
         <div className="mt-4 overflow-x-auto">
           <BarbellSleeve plates={load?.perSide ?? []} />
@@ -70,7 +70,7 @@ export function BarbellLoader() {
           </ol>
         ) : null}
         {load && load.targetKg != null && load.barKg != null && load.targetKg >= load.barKg ? (
-          <p className="mt-3 text-sm">
+          <p className="mt-3 text-sm tabular-nums" data-numeric>
             Loaded weight {formatKg(load.loadedKg)} kg
             {load.remainderKg > 0 ? ` · ${formatKg(load.remainderKg)} kg left over` : ""}
           </p>

@@ -9,23 +9,23 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { EmptyStateCard, EmptyStateIllustration } from "@/components/empty-state";
 import { MacroRings } from "@/components/macros/macro-rings";
+import { MeasureRow } from "@/components/measure";
+import { PhysiqueMetricsCard } from "@/components/physique/physique-metrics-card";
 import { SwipeRow } from "@/components/swipe-row";
 import { ThemedText } from "@/components/themed-text";
-import { Spacing } from "@/constants/theme";
+import { Typography, typographyStyles } from "@/components/typography";
+import { elevatedSurface, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { lightImpact } from "@/lib/haptics";
 import { deleteMealLog, loadTodayMealLogs, type LoggedMeal } from "@/lib/meal-logs";
-
-const DAILY_SUPPLEMENTS = [
-  { slug: "multivitamin", name: "Multivitamin" },
-  { slug: "vitamin-d3", name: "Vitamin D3" },
-  { slug: "magnesium", name: "Magnesium" },
-  { slug: "fish-oil", name: "Fish oil" },
-  { slug: "ashwagandha", name: "Ashwagandha" },
-  { slug: "creatine", name: "Creatine" },
-  { slug: "pre-workout", name: "Pre-workout" },
-] as const;
+import { localDateISO, SUPPLEMENT_STACK } from "@/lib/nutrition";
+import {
+  loadSupplementTaken,
+  subscribeSupplementDay,
+  toggleSupplementTaken,
+} from "@/lib/supplement-day";
 
 export default function MacrosScreen() {
   const theme = useTheme();
@@ -49,6 +49,21 @@ export default function MacrosScreen() {
     });
     return () => {
       cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const day = localDateISO();
+    let cancelled = false;
+    void loadSupplementTaken(day).then((taken) => {
+      if (!cancelled) setSupplements(new Set(taken));
+    });
+    const unsubscribe = subscribeSupplementDay((changedDay, taken) => {
+      if (changedDay === day) setSupplements(new Set(taken));
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
     };
   }, []);
 
@@ -78,6 +93,9 @@ export default function MacrosScreen() {
       if (next.has(slug)) next.delete(slug);
       else next.add(slug);
       return next;
+    });
+    void toggleSupplementTaken(slug).catch(() => {
+      void loadSupplementTaken().then((taken) => setSupplements(new Set(taken)));
     });
   }
 
@@ -116,11 +134,12 @@ export default function MacrosScreen() {
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={[styles.page, { paddingTop: insets.top + Spacing.four, paddingBottom: insets.bottom + Spacing.six }]}
     >
-      <ThemedText type="subtitle">Daily macros</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
+      <Typography variant="title">Daily macros</Typography>
+      <Typography variant="body" themeColor="textSecondary">
         Check a meal when you eat it. The rings count only the meals you check.
-      </ThemedText>
+      </Typography>
       <MacroRings summary={summary} />
+      <PhysiqueMetricsCard />
       <View style={styles.targets}>
         <TargetField label="Calories" value={targets.calories} onChange={(calories) => setTargets({ ...targets, calories })} />
         <TargetField label="Protein" value={targets.protein} onChange={(protein) => setTargets({ ...targets, protein })} />
@@ -137,6 +156,18 @@ export default function MacrosScreen() {
           Supabase is not configured, so today's meal logs cannot be loaded.
         </ThemedText>
       ) : null}
+      {meals.length === 0 ? (
+        <EmptyStateCard
+          scene="empty-prep"
+          headline="No meals logged"
+          description="Name a meal to start today's log. You can fill macros in the form below."
+          actionLabel="+ Add first meal"
+          entryLabel="Meal"
+          entryPlaceholder="Chicken breast"
+          onSubmit={(value) => setName(value)}
+          style={{ paddingVertical: Spacing.two }}
+        />
+      ) : null}
       {meals.map((meal) => {
         const checked = consumed.has(meal.id);
         return (
@@ -146,19 +177,35 @@ export default function MacrosScreen() {
             accessibilityState={{ checked }}
             accessibilityLabel={`Consume ${meal.name}`}
             onPress={() => toggle(meal.id)}
-            style={[styles.meal, { borderColor: checked ? theme.text : theme.backgroundElement, backgroundColor: theme.backgroundElement }]}
+            style={[styles.meal, elevatedSurface(theme), checked ? { borderColor: theme.text } : null]}
           >
-            <ThemedText type="smallBold">{checked ? "Eaten" : "Not eaten"} · {meal.name}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {formatMacro(meal.calories)} kcal · {formatMacro(meal.protein)} g protein · {formatMacro(meal.carbs)} g carbs · {formatMacro(meal.fat)} g fat
-              {meal.saved ? "" : " · on this page only"}
+            <ThemedText type="smallBold" compact>
+              {checked ? "Eaten" : "Not eaten"} · {meal.name}
             </ThemedText>
+            <MeasureRow
+              compact
+              size="sm"
+              items={[
+                { value: formatMacro(meal.calories), unit: "kcal" },
+                { value: formatMacro(meal.protein), unit: "g protein" },
+                { value: formatMacro(meal.carbs), unit: "g carbs" },
+                { value: formatMacro(meal.fat), unit: "g fat" },
+              ]}
+            />
+            {meal.saved ? null : (
+              <Typography variant="label" themeColor="textSecondary" compact>
+                On this page only
+              </Typography>
+            )}
           </Pressable>
           </SwipeRow>
         );
       })}
-      <ThemedText type="subtitle">Daily supplements</ThemedText>
-      {DAILY_SUPPLEMENTS.map((item) => {
+      <Typography variant="title">Daily supplements</Typography>
+      {supplements.size === 0 ? (
+        <EmptyStateIllustration scene="empty-supplements" style={{ maxWidth: 180, alignSelf: "center" }} />
+      ) : null}
+      {SUPPLEMENT_STACK.map((item) => {
         const checked = supplements.has(item.slug);
         return (
           <Pressable
@@ -167,9 +214,11 @@ export default function MacrosScreen() {
             accessibilityState={{ checked }}
             accessibilityLabel={item.name}
             onPress={() => toggleSupplement(item.slug)}
-            style={[styles.meal, { borderColor: checked ? theme.text : theme.backgroundElement, backgroundColor: theme.backgroundElement }]}
+            style={[styles.meal, elevatedSurface(theme), checked ? { borderColor: theme.text } : null]}
           >
-            <ThemedText type="smallBold">{checked ? "Taken" : "Not taken"} · {item.name}</ThemedText>
+            <ThemedText type="smallBold" compact>
+              {checked ? "Taken" : "Not taken"} · {item.name}
+            </ThemedText>
           </Pressable>
         );
       })}
@@ -179,7 +228,7 @@ export default function MacrosScreen() {
         onChangeText={setName}
         placeholder="Chicken breast"
         placeholderTextColor={theme.textSecondary}
-        style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+        style={[styles.input, typographyStyles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
       />
       <View style={styles.targets}>
         <MacroField label="Protein" value={protein} onChange={setProtein} />
@@ -201,7 +250,8 @@ function TargetField({ label, value, onChange }: { label: string; value: number;
       value={String(value)}
       onChangeText={(text) => onChange(numberOrZero(text))}
       keyboardType="decimal-pad"
-      style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+      style={[styles.input, typographyStyles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+      maxFontSizeMultiplier={1.2}
     />
   );
 }
@@ -216,7 +266,8 @@ function MacroField({ label, value, onChange }: { label: string; value: string; 
       placeholder={label}
       placeholderTextColor={theme.textSecondary}
       keyboardType="decimal-pad"
-      style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+      style={[styles.input, typographyStyles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+      maxFontSizeMultiplier={1.2}
     />
   );
 }

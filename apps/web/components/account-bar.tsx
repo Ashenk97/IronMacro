@@ -3,6 +3,8 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { CommandPaletteTrigger } from "@/components/command-palette-trigger";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { signOut } from "@/lib/supabase/auth-actions";
 import { createClient } from "@/lib/supabase/server";
@@ -13,9 +15,13 @@ export function AccountBar() {
       <Link href="/" className="text-sm font-semibold tracking-tight">
         IronMacro
       </Link>
-      <Suspense fallback={<span className="h-8 w-24" />}>
-        <AccountActions />
-      </Suspense>
+      <div className="flex items-center gap-3">
+        <CommandPaletteTrigger />
+        <ThemeSwitcher />
+        <Suspense fallback={<span className="h-8 w-24" />}>
+          <AccountActions />
+        </Suspense>
+      </div>
     </header>
   );
 }

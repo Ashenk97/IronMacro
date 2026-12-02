@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import DraggableFlatList, { ScaleDecorator, type RenderItemParams } from "react-native-draggable-flatlist";
 
+import { EmptyStateCard } from "@/components/empty-state";
 import { InvisibleField } from "@/components/invisible-field";
+import { Measure } from "@/components/measure";
 import { ThemedText } from "@/components/themed-text";
+import { Typography } from "@/components/typography";
 import { lightImpact } from "@/lib/haptics";
 import { Numpad } from "@/components/workout/numpad";
 import { Spacing } from "@/constants/theme";
@@ -45,10 +48,19 @@ export function SetBlockBoard() {
     return (
       <View style={styles.section}>
         <ThemedText type="smallBold">Set blocks</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          Add exercises, then drag one into another block to bracket a superset.
-        </ThemedText>
-        <InvisibleField label="Add an exercise" value={name} onChangeText={setName} onSubmitEditing={addNamed} />
+        <EmptyStateCard
+          scene="empty-workout"
+          headline="No sets logged"
+          description="Name your first exercise to open a set block. Drag exercises together later to bracket a superset."
+          actionLabel="+ Add first exercise"
+          entryLabel="Exercise"
+          entryPlaceholder="Barbell squat"
+          onSubmit={(value) => {
+            addExercise({ exerciseId: 0, name: value });
+            setName("");
+          }}
+          style={{ paddingVertical: Spacing.two }}
+        />
       </View>
     );
   }
@@ -113,7 +125,16 @@ function BoardRowView({
     const label = kind === "superset" ? "Superset" : kind === "dropset" ? "Drop-set" : "Straight set";
     return (
       <ScaleDecorator>
-        <View style={[styles.blockHeader, { backgroundColor: isActive ? theme.backgroundSelected : theme.backgroundElement }]}>
+        <View
+          style={[
+            styles.blockHeader,
+            {
+              backgroundColor: isActive ? theme.backgroundSelected : theme.surface,
+              borderWidth: 1,
+              borderColor: theme.border,
+            },
+          ]}
+        >
           <ThemedText type="smallBold">{label}</ThemedText>
           <View style={styles.actions}>
             <TextButton label="Perform" onPress={() => onPerform(item.blockId)} />
@@ -146,7 +167,11 @@ function BoardRowView({
   );
 }
 
-export function SetBlockPerform({ onLogged }: { onLogged: (sets: LoggedSet[]) => void }) {
+export function SetBlockPerform({
+  onLogged,
+}: {
+  onLogged: (sets: LoggedSet[], latest?: LoggedSet) => void;
+}) {
   const theme = useTheme();
   const session = useSetBlocks((state) => state.session);
   const stop = useSetBlocks((state) => state.stop);
@@ -182,14 +207,14 @@ export function SetBlockPerform({ onLogged }: { onLogged: (sets: LoggedSet[]) =>
     if (!result.saved || !result.exercise || result.exercise.exerciseId <= 0) return;
     lightImpact();
     try {
-      await saveWorkoutSet({
+      const saved = await saveWorkoutSet({
         exerciseId: result.exercise.exerciseId,
         exerciseName: result.exercise.name,
         weightKg: result.saved.weightKg,
         reps: result.saved.reps,
         setKind: result.saved.setKind,
       });
-      onLogged(await loadTodayWorkout());
+      onLogged(await loadTodayWorkout(), saved.set);
       setSaveError(null);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Could not save that set.");
@@ -215,13 +240,22 @@ export function SetBlockPerform({ onLogged }: { onLogged: (sets: LoggedSet[]) =>
             },
           ]}
         >
-          <ThemedText type="smallBold">
+          <ThemedText type="smallBold" compact>
             Exercise {item.letter} · {item.exercise.name}
           </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {item.draft.weight || "—"} kg · {item.draft.reps || "—"} reps
-            {item.logged ? ` · logged ${item.logged.weightKg} × ${item.logged.reps}` : ""}
-          </ThemedText>
+          <View style={styles.measures}>
+            <Measure value={item.draft.weight || "—"} unit="kg" size="md" compact />
+            <Measure value={item.draft.reps || "—"} unit="reps" size="md" compact />
+          </View>
+          {item.logged ? (
+            <View style={styles.measures}>
+              <Typography variant="label" themeColor="textSecondary" compact>
+                Logged
+              </Typography>
+              <Measure value={item.logged.weightKg} unit="kg" size="sm" compact />
+              <Measure value={item.logged.reps} unit="reps" size="sm" compact />
+            </View>
+          ) : null}
         </View>
       ))}
       <View style={styles.actions}>
@@ -241,9 +275,13 @@ export function SetBlockPerform({ onLogged }: { onLogged: (sets: LoggedSet[]) =>
           onPress={startRest}
           style={[styles.rest, { opacity: view.canStartRest ? 1 : 0.4, borderColor: theme.text }]}
         >
-          <ThemedText type="small">
-            {session.rest.running ? `Rest ${formatRest(session.rest.secondsRemaining)}` : "Start rest"}
-          </ThemedText>
+          {session.rest.running ? (
+            <Measure value={formatRest(session.rest.secondsRemaining)} unit="rest" size="md" compact />
+          ) : (
+            <ThemedText type="small" compact>
+              Start rest
+            </ThemedText>
+          )}
         </Pressable>
         {session.rest.ready || session.rest.running ? <TextButton label="Skip rest" onPress={skipRest} /> : null}
       </View>
@@ -319,6 +357,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     gap: Spacing.one,
+  },
+  measures: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    gap: Spacing.three,
   },
   rest: {
     borderWidth: 1,

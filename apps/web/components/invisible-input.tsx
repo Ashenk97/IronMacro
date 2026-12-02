@@ -40,7 +40,7 @@ export const InvisibleInput = forwardRef<HTMLInputElement, InvisibleInputProps>(
           if (value === undefined) setTyped(event.target.value.length > 0);
           onChange?.(event);
         }}
-        className="w-full border-0 border-b border-zinc-300 bg-transparent px-0 py-2 text-base outline-none focus:border-accent disabled:opacity-40 dark:border-zinc-700 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="w-full border-0 border-b border-zinc-300 bg-transparent px-0 py-2 text-base tabular-nums outline-none focus:border-accent disabled:opacity-40 dark:border-zinc-700 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
     </div>
   );

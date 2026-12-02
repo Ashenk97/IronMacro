@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
+import { EmptyStateCard } from "@/components/empty-state";
 import { SwipeRow } from "@/components/swipe-row";
 import { ThemedText } from "@/components/themed-text";
-import { Spacing } from "@/constants/theme";
+import { elevatedSurface, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { lightImpact } from "@/lib/haptics";
 import { deleteCustomRecipe, loadCustomRecipes, type CustomRecipe } from "@/lib/recipes";
@@ -43,13 +44,19 @@ export function CustomRecipeList() {
         </ThemedText>
       ) : null}
       {recipes.length === 0 && !notice ? (
-        <ThemedText type="small" themeColor="textSecondary">
-          Saved recipes show up here.
-        </ThemedText>
+        <EmptyStateCard
+          scene="empty-prep"
+          headline="No recipes saved"
+          description="Name a recipe to start building from catalog foods."
+          actionLabel="+ Add first recipe"
+          entryLabel="Recipe name"
+          entryPlaceholder="Overnight oats"
+          onSubmit={(value) => setNotice(`Name “${value}” is ready — finish the recipe on web for now.`)}
+        />
       ) : null}
       {recipes.map((recipe) => (
         <SwipeRow key={recipe.id} onDelete={() => remove(recipe)}>
-          <View style={[styles.row, { backgroundColor: theme.backgroundElement }]}>
+          <View style={[styles.row, elevatedSurface(theme)]}>
             <ThemedText type="smallBold">{recipe.name}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {recipe.portions} {recipe.portions === 1 ? "portion" : "portions"} · {recipe.calories} kcal

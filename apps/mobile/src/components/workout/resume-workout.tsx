@@ -29,7 +29,7 @@ export function ResumeWorkout() {
     <View style={styles.backdrop}>
       <View
         accessibilityViewIsModal
-        style={[styles.card, { backgroundColor: theme.background, borderColor: theme.backgroundSelected }]}
+        style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}
       >
         <ThemedText type="subtitle">Resume Workout</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">

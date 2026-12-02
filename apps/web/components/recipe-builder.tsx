@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { EmptyStateCard } from "@/components/empty-state";
 import { ingredientResultLabel, MasterSearch } from "@/components/master-search";
 import { InvisibleInput } from "@/components/invisible-input";
+import { Measure, MeasureRow } from "@/components/measure";
 import { PressScale } from "@/components/press-scale";
 import { Button } from "@/components/ui/button";
 import {
@@ -90,8 +92,8 @@ export function RecipeBuilder() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10">
       <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">IronMacro</p>
-        <h1 className="text-3xl font-semibold tracking-tight">Recipe builder</h1>
+        <p className="text-meta text-muted-foreground">IronMacro</p>
+        <h1 className="text-page-title">Recipe builder</h1>
         <p className="max-w-2xl text-muted-foreground">
           Pick catalog foods, enter grams or milliliters, and the recipe totals the fractional
           servings into calories, protein, carbs, and fat. Saving stores that total as one recipe.
@@ -156,7 +158,7 @@ export function RecipeBuilder() {
                         onChange={(event) => updateLine(setLines, line.food.id, { amount: event.target.value })}
                       />
                       <label className="relative pt-5 text-sm">
-                        <span className="absolute top-0 left-0 text-xs text-muted-foreground">Unit</span>
+                        <span className="text-meta absolute top-0 left-0 text-muted-foreground">Unit</span>
                         <select
                           value={line.unit}
                           aria-label={`${line.food.name} unit`}
@@ -198,7 +200,7 @@ export function RecipeBuilder() {
 
         <PressScale>
         <aside className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
-          <h2 className="text-lg font-semibold">Recipe totals</h2>
+          <h2 className="text-section-title">Recipe totals</h2>
           <MacroList
             label={portionCount === 1 ? "Whole recipe" : `${formatServings(portionCount ?? 0)} portions`}
             calories={aggregate.totals.calories}
@@ -225,9 +227,17 @@ export function RecipeBuilder() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Saved recipes</h2>
+        <h2 className="text-section-title">Saved recipes</h2>
         {!configured ? null : recipes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No recipes saved yet.</p>
+          <EmptyStateCard
+            scene="empty-prep"
+            headline="No recipes saved"
+            description="Name a recipe to start building from catalog foods."
+            actionLabel="+ Add first recipe"
+            entryLabel="Recipe name"
+            entryPlaceholder="Overnight oats"
+            onSubmit={(value) => setName(value)}
+          />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {recipes.map((recipe) => {
@@ -249,13 +259,19 @@ export function RecipeBuilder() {
                     {recipe.ingredients.length} ingredients · {formatServings(recipe.portions)}{" "}
                     {recipe.portions === 1 ? "portion" : "portions"}
                   </p>
-                  <p className="mt-2">
-                    {formatAmount(recipe.calories)} kcal · {formatAmount(recipe.protein)} g protein ·{" "}
-                    {formatAmount(recipe.carbs)} g carbs · {formatAmount(recipe.fat)} g fat
-                  </p>
+                  <MeasureRow
+                    className="mt-2"
+                    size="sm"
+                    items={[
+                      { value: formatAmount(recipe.calories), unit: "kcal" },
+                      { value: formatAmount(recipe.protein), unit: "g protein" },
+                      { value: formatAmount(recipe.carbs), unit: "g carbs" },
+                      { value: formatAmount(recipe.fat), unit: "g fat" },
+                    ]}
+                  />
                   {portion && recipe.portions !== 1 ? (
-                    <p className="text-muted-foreground">
-                      One portion: {formatAmount(portion.calories)} kcal
+                    <p className="mt-1">
+                      <Measure value={formatAmount(portion.calories)} unit="kcal per portion" size="sm" />
                     </p>
                   ) : null}
                   </PressScale>
@@ -283,12 +299,17 @@ function MacroList({
   fat: number;
 }) {
   return (
-    <div>
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-2xl font-semibold tracking-tight">{formatAmount(calories)} kcal</p>
-      <p className="text-sm text-muted-foreground">
-        {formatAmount(protein)} g protein · {formatAmount(carbs)} g carbs · {formatAmount(fat)} g fat
-      </p>
+    <div className="flex flex-col gap-2">
+      <p className="text-unit text-muted-foreground">{label}</p>
+      <Measure value={formatAmount(calories)} unit="kcal" size="lg" />
+      <MeasureRow
+        size="sm"
+        items={[
+          { value: formatAmount(protein), unit: "g protein" },
+          { value: formatAmount(carbs), unit: "g carbs" },
+          { value: formatAmount(fat), unit: "g fat" },
+        ]}
+      />
     </div>
   );
 }

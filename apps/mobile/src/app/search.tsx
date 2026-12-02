@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { EmptyStateCard } from "@/components/empty-state";
 import { DataListSkeleton } from "@/components/skeleton";
 import { CatalogRow } from "@/components/search/catalog-row";
 import { SearchFilters } from "@/components/search/filter-pills";
@@ -178,9 +179,16 @@ export default function MasterSearchScreen() {
             renderItem={renderItem}
             keyboardShouldPersistTaps="handled"
             ListEmptyComponent={
-              <ThemedText type="small" themeColor="textSecondary" style={styles.empty}>
-                {emptyLabel(query, scope, filters)}
-              </ThemedText>
+              <EmptyStateCard
+                scene="empty-search"
+                headline="No matches"
+                description={emptyLabel(query, scope, filters)}
+                actionLabel="+ Try another search"
+                entryLabel="Search"
+                entryPlaceholder="Search exercises and ingredients"
+                onSubmit={(value) => setQuery(value)}
+                style={styles.empty}
+              />
             }
           />
         )}

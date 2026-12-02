@@ -3,53 +3,61 @@
  * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
  */
 
-import '@/global.css';
+import "@/global.css";
 
-import { Platform } from 'react-native';
+import { Platform, type ViewStyle } from "react-native";
+
+import { AppFonts } from "@/constants/typography";
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: "#000000",
+    background: "#ffffff",
+    surface: "#F0F0F3",
+    border: "#E4E4E7",
+    /** Blueprint hairline for empty-state SVG strokes */
+    hairline: "#27272A",
+    /** Sole vibrant accent — status dots only in empty illustrations */
+    accent: "#466EFF",
+    backgroundElement: "#F0F0F3",
+    backgroundSelected: "#E0E1E6",
+    textSecondary: "#60646C",
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    /** Off-white body text on true black to cut OLED glare */
+    text: "#E6E6E6",
+    background: "#000000",
+    surface: "#0A0A0A",
+    border: "#1A1A1A",
+    hairline: "#27272A",
+    accent: "#466EFF",
+    backgroundElement: "#0A0A0A",
+    backgroundSelected: "#1A1A1A",
+    textSecondary: "#A3A3A3",
   },
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemePalette = (typeof Colors)[keyof typeof Colors];
+export type ThemeColor = keyof ThemePalette;
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
+/** Elevated list rows and cards: surface fill with a 1px edge, no shadow. */
+export function elevatedSurface(colors: ThemePalette): ViewStyle {
+  return {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  };
+}
+
+export const Fonts = {
+  ...AppFonts,
+  serif: Platform.select({ ios: "ui-serif", web: "var(--font-serif)", default: "serif" })!,
+  rounded: Platform.select({
+    ios: "ui-rounded",
+    web: "var(--font-rounded)",
+    default: AppFonts.sans.medium,
+  })!,
+};
 
 export const Spacing = {
   half: 2,

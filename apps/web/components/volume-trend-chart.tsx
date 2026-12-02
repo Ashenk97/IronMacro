@@ -5,9 +5,15 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { formatAmount } from "@/lib/nutrition";
 import type { ChartPoint } from "@/lib/weekly-volume";
 
-export function VolumeTrendChart({ points }: { points: readonly ChartPoint[] }) {
+export function VolumeTrendChart({
+  points,
+  className = "h-80 w-full min-w-0 text-foreground",
+}: {
+  points: readonly ChartPoint[];
+  className?: string;
+}) {
   return (
-    <div className="h-80 w-full min-w-0 text-foreground">
+    <div className={className}>
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 640, height: 320 }}>
         <LineChart data={[...points]} margin={{ top: 12, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />

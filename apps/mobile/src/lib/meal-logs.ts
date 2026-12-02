@@ -14,6 +14,20 @@ export interface LoggedMeal {
   saved: boolean;
 }
 
+export interface FoodChoice {
+  id: number;
+  name: string;
+  brand: string | null;
+  servingSize: number;
+  servingUnit: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+const FOOD_SEARCH_LIMIT = 12;
+
 export async function loadTodayMealLogs(): Promise<{ meals: LoggedMeal[]; notice: string | null }> {
   const configured = isSupabaseConfigured(
     process.env.EXPO_PUBLIC_SUPABASE_URL,
@@ -74,6 +88,18 @@ interface MealRow {
   food_id: number;
 }
 
+interface FoodRow {
+  id: number;
+  name: string;
+  brand: string | null;
+  serving_size: number | string | null;
+  serving_unit: string | null;
+  calories_kcal: number | string | null;
+  protein_g: number | string | null;
+  carbs_g: number | string | null;
+  fat_g: number | string | null;
+}
+
 interface MealLogClient {
   auth: {
     getSession(): Promise<{
@@ -85,6 +111,20 @@ interface MealLogClient {
       eq(column: string, value: string): {
         eq(column: string, value: string): Promise<{
           data: MealRow[] | null;
+          error: { message: string } | null;
+        }>;
+      };
+    };
+    insert(row: {
+      profile_id: string;
+      food_id: number;
+      eaten_on: string;
+      meal_slot: string;
+      servings: number;
+    }): {
+      select(columns: string): {
+        single(): Promise<{
+          data: MealRow | null;
           error: { message: string } | null;
         }>;
       };
@@ -103,6 +143,20 @@ interface MealLogClient {
         data: { id: number; name: string }[] | null;
         error: { message: string } | null;
       }>;
+      ilike(column: string, pattern: string): {
+        order(column: string, options: { ascending: boolean }): {
+          limit(count: number): Promise<{
+            data: FoodRow[] | null;
+            error: { message: string } | null;
+          }>;
+        };
+      };
+      eq(column: string, value: number): {
+        maybeSingle(): Promise<{
+          data: FoodRow | null;
+          error: { message: string } | null;
+        }>;
+      };
     };
   };
 }
@@ -133,4 +187,84 @@ export async function deleteMealLog(id: number): Promise<void> {
   if (!userId) throw new Error("Sign in to delete a meal.");
   const { error } = await db.from("meal_logs").delete().eq("id", id).eq("profile_id", userId);
   if (error) throw new Error(error.message);
+}
+
+export async function searchFoods(query: string): Promise<FoodChoice[]> {
+  const text = query.trim();
+  if (text.length < 2 || !supabase) return [];
+
+  const db = supabase as unknown as MealLogClient;
+  const userId = await mealUserId(db);
+  if (!userId) return [];
+
+  const { data, error } = await db
+    .from("master_foods")
+    .select("id,name,brand,serving_size,serving_unit,calories_kcal,protein_g,carbs_g,fat_g")
+    .ilike("name", `%${text}%`)
+    .order("name", { ascending: true })
+    .limit(FOOD_SEARCH_LIMIT);
+  if (error) throw new Error(error.message);
+
+  return (data ?? []).map(toFoodChoice);
+}
+
+export async function getFoodById(id: number): Promise<FoodChoice | null> {
+  if (!supabase) return null;
+  const db = supabase as unknown as MealLogClient;
+  const { data, error } = await db
+    .from("master_foods")
+    .select("id,name,brand,serving_size,serving_unit,calories_kcal,protein_g,carbs_g,fat_g")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data ? toFoodChoice(data) : null;
+}
+
+export async function addMealLog(input: {
+  day: string;
+  mealSlot: "breakfast" | "lunch" | "dinner" | "snack";
+  food: FoodChoice;
+  servings: number;
+}): Promise<LoggedMeal> {
+  if (!supabase) throw new Error("Supabase is not configured.");
+  const db = supabase as unknown as MealLogClient;
+  const userId = await mealUserId(db);
+  if (!userId) throw new Error("Sign in to log a meal.");
+
+  const { data, error } = await db
+    .from("meal_logs")
+    .insert({
+      profile_id: userId,
+      food_id: input.food.id,
+      eaten_on: input.day,
+      meal_slot: input.mealSlot,
+      servings: input.servings,
+    })
+    .select("id,calories_kcal,protein_g,carbs_g,fat_g,food_id")
+    .single();
+  if (error || !data) throw new Error(error?.message ?? "Could not log that meal.");
+
+  return {
+    id: Number(data.id),
+    name: input.food.name,
+    calories: numberOrZero(data.calories_kcal),
+    protein: numberOrZero(data.protein_g),
+    carbs: numberOrZero(data.carbs_g),
+    fat: numberOrZero(data.fat_g),
+    saved: true,
+  };
+}
+
+function toFoodChoice(row: FoodRow): FoodChoice {
+  return {
+    id: Number(row.id),
+    name: row.name,
+    brand: row.brand ?? null,
+    servingSize: numberOrZero(row.serving_size) || 1,
+    servingUnit: row.serving_unit ?? "serving",
+    calories: numberOrZero(row.calories_kcal),
+    protein: numberOrZero(row.protein_g),
+    carbs: numberOrZero(row.carbs_g),
+    fat: numberOrZero(row.fat_g),
+  };
 }

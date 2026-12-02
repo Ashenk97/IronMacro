@@ -1,4 +1,11 @@
-import { isSupabaseConfigured, muscleHeatWindow, weeklyMuscleVolume, type WeeklyMuscleHeat } from "@ironmacro/db";
+import {
+  isSupabaseConfigured,
+  muscleHeatWindow,
+  weeklyMuscleVolume,
+  weeklyVolumeLandmarks,
+  type WeeklyMuscleHeat,
+  type WeeklyVolumeLandmarks,
+} from "@ironmacro/db";
 
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -20,6 +27,13 @@ export interface WorkoutVolumeResult {
 
 export interface MuscleHeatmapResult {
   heat: WeeklyMuscleHeat;
+  configured: boolean;
+  signedIn: boolean;
+  notice: string | null;
+}
+
+export interface VolumeLandmarksResult {
+  landmarks: WeeklyVolumeLandmarks;
   configured: boolean;
   signedIn: boolean;
   notice: string | null;
@@ -60,6 +74,15 @@ interface VolumeTables {
   from(table: "master_exercises"): {
     select(columns: string): Filter<ExerciseRow[]>;
   };
+  from(table: "profiles"): {
+    select(columns: string): {
+      eq(column: string, value: string): PromiseLike<QueryResult<ProfileRow[]>>;
+    };
+  };
+}
+
+interface ProfileRow {
+  preferences: unknown;
 }
 
 interface LogRow {
@@ -170,6 +193,56 @@ export async function loadMuscleHeatmap(today = new Date()): Promise<MuscleHeatm
       notice: error instanceof Error ? error.message : "Could not load training volume.",
     };
   }
+}
+
+export async function loadVolumeLandmarks(today = new Date()): Promise<VolumeLandmarksResult> {
+  const empty = weeklyVolumeLandmarks([], today);
+  if (!configured()) {
+    return {
+      landmarks: empty,
+      configured: false,
+      signedIn: false,
+      notice: "Supabase is not configured, so weekly volume landmarks cannot be loaded.",
+    };
+  }
+
+  try {
+    const db = createClient() as unknown as VolumeTables;
+    const userId = await currentUserId(db);
+    if (!userId) {
+      return {
+        landmarks: empty,
+        configured: true,
+        signedIn: false,
+        notice: "Sign in to track weekly volume landmarks.",
+      };
+    }
+
+    const preferences = await loadProfilePreferences(db, userId);
+    const landmarksWindow = weeklyVolumeLandmarks([], today, preferences);
+    const sets = await fetchVolumeSets(db, userId, landmarksWindow.priorStart, landmarksWindow.end);
+    const landmarks = weeklyVolumeLandmarks(sets, today, preferences);
+    const hasSets = landmarks.muscles.some((muscle) => muscle.sets > 0 || muscle.priorSets > 0);
+    return {
+      landmarks,
+      configured: true,
+      signedIn: true,
+      notice: hasSets ? null : "No working sets in the past two weeks.",
+    };
+  } catch (error) {
+    return {
+      landmarks: empty,
+      configured: true,
+      signedIn: false,
+      notice: error instanceof Error ? error.message : "Could not load volume landmarks.",
+    };
+  }
+}
+
+async function loadProfilePreferences(db: VolumeTables, userId: string): Promise<unknown> {
+  const { data, error } = await db.from("profiles").select("preferences").eq("id", userId);
+  if (error) throw new Error(error.message);
+  return data?.[0]?.preferences ?? {};
 }
 
 async function fetchVolumeSets(db: VolumeTables, userId: string, start: string, end: string): Promise<VolumeSet[]> {

@@ -16,6 +16,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { BlurUp } from "@/components/blur-up";
+import { EmptyStateCard } from "@/components/empty-state";
 import { CatalogListSkeleton } from "@/components/skeleton";
 import { searchWebCatalog, type WebCatalogHit } from "@/lib/catalog-search";
 import { MASTER_SEARCH_DEBOUNCE_MS } from "@/lib/master-search";
@@ -90,7 +91,7 @@ export function CatalogSearch() {
   return (
     <section className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-6 py-8">
       <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-semibold tracking-tight">Search</h1>
+        <h1 className="text-page-title">Search</h1>
         {summary ? <p className="text-sm text-muted-foreground">{summary}</p> : null}
       </div>
 
@@ -158,7 +159,16 @@ export function CatalogSearch() {
           searching ? (
             <CatalogListSkeleton />
           ) : (
-            <p className="p-4 text-sm text-muted-foreground">{emptyLabel(query, canSearch)}</p>
+            <EmptyStateCard
+              scene="empty-search"
+              headline="No matches"
+              description={emptyLabel(query, canSearch)}
+              actionLabel="+ Try another search"
+              entryLabel="Search"
+              entryPlaceholder="Search exercises and ingredients"
+              onSubmit={(value) => setQuery(value)}
+              className="py-10"
+            />
           )
         ) : (
           <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>

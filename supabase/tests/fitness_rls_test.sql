@@ -1,5 +1,5 @@
 begin;
-select plan(62);
+select plan(68);
 
 select ok(
   not has_table_privilege('anon', 'public.profiles', 'select,insert,update,delete'),
@@ -48,6 +48,18 @@ select ok(
 select ok(
   not has_table_privilege('anon', 'public.user_recipes', 'select,insert,update,delete'),
   'anon holds no privileges on user_recipes'
+);
+select ok(
+  not has_table_privilege('anon', 'public.body_measurements', 'select,insert,update,delete'),
+  'anon holds no privileges on body_measurements'
+);
+select ok(
+  not has_table_privilege('anon', 'public.grocery_lists', 'select,insert,update,delete'),
+  'anon holds no privileges on grocery_lists'
+);
+select ok(
+  not has_table_privilege('anon', 'public.grocery_list_items', 'select,insert,update,delete'),
+  'anon holds no privileges on grocery_list_items'
 );
 
 select ok(
@@ -103,6 +115,18 @@ select ok(
 select ok(
   has_table_privilege('authenticated', 'public.user_recipes', 'select,insert,update,delete'),
   'authenticated can manage user_recipes'
+);
+select ok(
+  has_table_privilege('authenticated', 'public.body_measurements', 'select,insert,update,delete'),
+  'authenticated can manage body_measurements'
+);
+select ok(
+  has_table_privilege('authenticated', 'public.grocery_lists', 'select,insert,update,delete'),
+  'authenticated can manage grocery_lists'
+);
+select ok(
+  has_table_privilege('authenticated', 'public.grocery_list_items', 'select,insert,update,delete'),
+  'authenticated can manage grocery_list_items'
 );
 
 insert into auth.users (id, email, raw_user_meta_data)

@@ -8,10 +8,15 @@ import { DataListSkeleton } from "@/components/skeleton";
 import { BarbellLoader } from "@/components/workout/barbell-loader";
 import { ExerciseRow } from "@/components/workout/exercise-row";
 import { MuscleHeatmap } from "@/components/workout/muscle-heatmap";
+import { PrBadge } from "@/components/workout/pr-badge";
+import { PrToast } from "@/components/workout/pr-toast";
 import { SetBlockBoard, SetBlockPerform } from "@/components/workout/set-block-board";
 import { SwipeRow } from "@/components/swipe-row";
+import { EmptyStateCard } from "@/components/empty-state";
+import { Measure } from "@/components/measure";
 import { ThemedText } from "@/components/themed-text";
-import { BottomTabInset, Spacing } from "@/constants/theme";
+import { Typography } from "@/components/typography";
+import { BottomTabInset, elevatedSurface, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { readCachedExercises, syncExerciseCatalog } from "@/lib/exercise-catalog";
 import { searchExercises, type MasterExercise } from "@/lib/exercise-search";
@@ -37,6 +42,7 @@ export default function WorkoutScreen() {
   const [sets, setSets] = useState<LoggedSet[]>([]);
   const [report, setReport] = useState<SyncReport | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [prToast, setPrToast] = useState<string | null>(null);
   const setsRevision = useRef(0);
 
   useEffect(() => {
@@ -113,6 +119,7 @@ export default function WorkoutScreen() {
           next.splice(index + 1, 0, saved.set);
           return next;
         });
+        if (saved.set.prBadge) setPrToast(saved.set.prBadge);
         setSaveError(null);
       })
       .catch((error: unknown) => {
@@ -145,14 +152,14 @@ export default function WorkoutScreen() {
         { backgroundColor: theme.background, paddingTop: insets.top + tabBarOffset },
       ]}>
       <View style={styles.header}>
-        <ThemedText type="subtitle">Log</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
+        <Typography variant="title">Log</Typography>
+        <Typography variant="numeric" themeColor="textSecondary" style={{ fontSize: 14, lineHeight: 20 }}>
           {sets.length === 0
             ? "No sets yet"
             : sets.length === 1
               ? "1 set this session"
               : `${sets.length} sets this session`}
-        </ThemedText>
+        </Typography>
         {syncLabel ? (
           <ThemedText type="small" themeColor="textSecondary">
             {syncLabel}
@@ -170,11 +177,20 @@ export default function WorkoutScreen() {
           </ThemedText>
           {sets.map((set) => (
             <SwipeRow key={set.id} onDelete={() => removeSet(set)} onDuplicate={() => duplicateSet(set)}>
-              <View style={[styles.setRow, { backgroundColor: theme.backgroundElement }]}>
-                <ThemedText type="smallBold">{set.exerciseName}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Set {set.setNumber} · {set.weightKg} kg × {set.reps}
-                </ThemedText>
+              <View style={[styles.setRow, elevatedSurface(theme)]}>
+                <View style={styles.setTitleRow}>
+                  <ThemedText type="smallBold" compact>
+                    {set.exerciseName}
+                  </ThemedText>
+                  {set.prBadge ? <PrBadge label={set.prBadge} /> : null}
+                </View>
+                <View style={styles.setMeasures}>
+                  <Typography variant="label" themeColor="textSecondary" compact>
+                    Set {set.setNumber}
+                  </Typography>
+                  <Measure value={set.weightKg} unit="kg" size="md" compact />
+                  <Measure value={set.reps} unit="reps" size="md" compact />
+                </View>
               </View>
             </SwipeRow>
           ))}
@@ -219,22 +235,33 @@ export default function WorkoutScreen() {
             keyboardShouldPersistTaps="handled"
             ListHeaderComponent={<MuscleHeatmap />}
             ListEmptyComponent={
-              <ThemedText type="small" themeColor="textSecondary" style={styles.empty}>
-                {catalog.length === 0
-                  ? "No exercises on this device yet. They download from master_exercises once, then search stays here."
-                  : `No exercises match “${query.trim()}”.`}
-              </ThemedText>
+              <EmptyStateCard
+                scene="empty-search"
+                headline={catalog.length === 0 ? "No exercises cached" : "No matches"}
+                description={
+                  catalog.length === 0
+                    ? "They download from master_exercises once, then search stays here."
+                    : `No exercises match “${query.trim()}”.`
+                }
+                actionLabel="+ Try another search"
+                entryLabel="Search"
+                entryPlaceholder="Search exercises"
+                onSubmit={(value) => setQuery(value)}
+                style={styles.empty}
+              />
             }
           />
         )}
       </View>
 
       <SetBlockPerform
-        onLogged={(rows) => {
+        onLogged={(rows, latest) => {
           setsRevision.current += 1;
           setSets([...rows].reverse());
+          if (latest?.prBadge) setPrToast(latest.prBadge);
         }}
       />
+      <PrToast message={prToast} visible={prToast != null} onHide={() => setPrToast(null)} />
       <View style={{ height: insets.bottom + tabInset }} />
     </View>
   );
@@ -266,6 +293,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
     gap: Spacing.one,
+    borderRadius: Spacing.three,
+  },
+  setTitleRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  setMeasures: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    gap: Spacing.three,
   },
   note: {
     paddingHorizontal: Spacing.four,

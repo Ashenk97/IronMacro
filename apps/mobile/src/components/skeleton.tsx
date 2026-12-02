@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { Spacing } from "@/constants/theme";
+import { elevatedSurface, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
 export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
@@ -58,10 +58,7 @@ export function SkeletonCircle({ size }: { size: number }) {
 export function DataCardSkeleton() {
   const theme = useTheme();
   return (
-    <View
-      accessibilityElementsHidden
-      style={[styles.card, { backgroundColor: theme.backgroundElement }]}
-    >
+    <View accessibilityElementsHidden style={[styles.card, elevatedSurface(theme)]}>
       <SkeletonCircle size={40} />
       <View style={styles.copy}>
         <Skeleton style={styles.title} />

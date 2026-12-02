@@ -8,6 +8,7 @@ import {
 } from "@ironmacro/db";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { EmptyStateCard } from "@/components/empty-state";
 import { MacroRings } from "@/components/macro-rings";
 import { PressScale } from "@/components/press-scale";
 import { loadDay } from "@/lib/nutrition-db";
@@ -124,12 +125,21 @@ export function DailyMacroDashboard() {
       {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Today's meals</h2>
+        <h2 className="text-section-title">Today's meals</h2>
         <p className="text-sm text-muted-foreground">
           Check a meal when you eat it. The rings count only the meals you check, and the checks stay in this visit.
         </p>
         {ready && meals.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No meals for today yet.</p>
+          <EmptyStateCard
+            scene="empty-prep"
+            headline="No meals logged"
+            description="Name a meal to start today's log. You can fill macros in the form below."
+            actionLabel="+ Add first meal"
+            entryLabel="Meal"
+            entryPlaceholder="Chicken breast"
+            onSubmit={(value) => setName(value)}
+            className="py-4"
+          />
         ) : null}
         <ul className="flex flex-col gap-2">
           {meals.map((meal) => {

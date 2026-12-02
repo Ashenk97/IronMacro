@@ -24,6 +24,8 @@ export interface SetInsert {
   weightKg: number;
   reps: number;
   setKind?: "working" | "dropset";
+  isPr?: boolean;
+  prType?: "weight" | "reps" | "volume" | "e1rm" | null;
 }
 
 export interface WorkoutTransport {
@@ -132,6 +134,8 @@ async function pushItem(
     weightKg: set.weightKg,
     reps: set.reps,
     setKind: set.setKind,
+    isPr: set.isPr,
+    prType: set.prType,
   });
   await store.assignSetRemoteId(set.localId, remoteId);
   await store.markQueue(item.id, "done", null);

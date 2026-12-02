@@ -13,6 +13,7 @@ import { useState } from "react";
 import { useForm, type UseFormRegister } from "react-hook-form";
 
 import { InvisibleInput } from "@/components/invisible-input";
+import { Measure } from "@/components/measure";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/client";
@@ -241,10 +242,19 @@ function Choice({
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
+  const match = /^([\d.,]+)\s*(.*)$/.exec(value.trim());
+  const figure = match?.[1] ?? value;
+  const unit = match?.[2]?.trim();
   return (
     <div className="rounded-lg border border-border px-3 py-2">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-lg font-semibold">{value}</p>
+      <p className="text-unit text-muted-foreground">{label}</p>
+      <p className="mt-1">
+        {unit ? (
+          <Measure value={figure} unit={unit} size="md" />
+        ) : (
+          <span className="text-figure-md">{value}</span>
+        )}
+      </p>
     </div>
   );
 }

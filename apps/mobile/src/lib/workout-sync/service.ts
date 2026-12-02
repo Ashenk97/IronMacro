@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { formatPrBadge } from "@ironmacro/db";
 import { AppState } from "react-native";
 import * as Network from "expo-network";
 
@@ -19,6 +20,9 @@ export interface LoggedSet {
   weightKg: number;
   reps: number;
   setNumber: number;
+  isPr: boolean;
+  prType: "weight" | "reps" | "volume" | "e1rm" | null;
+  prBadge: string | null;
 }
 
 export interface SaveWorkoutSetInput {
@@ -209,6 +213,9 @@ function toLoggedSet(row: StoredSet): LoggedSet {
     weightKg: row.weightKg,
     reps: row.reps,
     setNumber: row.setNumber,
+    isPr: row.isPr,
+    prType: row.prType,
+    prBadge: row.isPr && row.prType ? formatPrBadge(row.prType, row.reps) : null,
   };
 }
 

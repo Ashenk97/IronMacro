@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
+import { AppFonts, FontScaleCap } from "@/constants/typography";
 import { useTheme } from "@/hooks/use-theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 
@@ -35,7 +36,12 @@ export function InvisibleField({ label, value, onFocus, onBlur, style, ...props 
     <View style={[styles.wrap, style]}>
       <Animated.Text
         pointerEvents="none"
-        style={[styles.label, { color: theme.textSecondary, transformOrigin: "left top" }, labelStyle]}
+        maxFontSizeMultiplier={FontScaleCap.label}
+        style={[
+          styles.label,
+          { color: theme.textSecondary, fontFamily: AppFonts.sans.medium, transformOrigin: "left top" },
+          labelStyle,
+        ]}
       >
         {label}
       </Animated.Text>
@@ -43,6 +49,7 @@ export function InvisibleField({ label, value, onFocus, onBlur, style, ...props 
         {...props}
         value={value}
         accessibilityLabel={props.accessibilityLabel ?? label}
+        maxFontSizeMultiplier={props.maxFontSizeMultiplier ?? FontScaleCap.body}
         onFocus={(event) => {
           setFocused(true);
           onFocus?.(event);
@@ -54,8 +61,13 @@ export function InvisibleField({ label, value, onFocus, onBlur, style, ...props 
         style={[
           styles.input,
           {
+            fontFamily: AppFonts.sans.medium,
             color: theme.text,
             borderBottomColor: focused ? ACCENT : scheme === "dark" ? "#3f3f46" : "#d4d4d8",
+            fontVariant:
+              props.keyboardType === "decimal-pad" || props.keyboardType === "number-pad"
+                ? ["tabular-nums"]
+                : undefined,
           },
         ]}
       />

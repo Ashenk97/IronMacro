@@ -1,92 +1,140 @@
-import { useState } from 'react';
-import { isSupabaseConfigured } from '@ironmacro/db';
-import * as Device from 'expo-device';
-import { Platform, Pressable, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { TIME_HORIZON_LABELS, TIME_HORIZONS, type TimeHorizon } from "@ironmacro/db";
+import { isSupabaseConfigured } from "@ironmacro/db";
+import { Link, type Href } from "expo-router";
+import { useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { OnboardingWizard } from '@/components/onboarding/onboarding-wizard';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useAuth } from '@/lib/auth-context';
+import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
+import { PhysiqueMetricsCard } from "@/components/physique/physique-metrics-card";
+import { ThemeSwitcher } from "@/components/theme-switcher";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { Typography } from "@/components/typography";
+import { AppFonts } from "@/constants/typography";
+import { BottomTabInset, elevatedSurface, MaxContentWidth, Spacing } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
+import { useAuth } from "@/lib/auth-context";
+
 const supabaseReady = isSupabaseConfigured(
   process.env.EXPO_PUBLIC_SUPABASE_URL,
   process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 );
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+const LINKS: { href: Href; title: string; detail: string }[] = [
+  { href: "/workout", title: "Workout log", detail: "Sets, heatmap, and barbell loader" },
+  { href: "/macros", title: "Macros", detail: "Rings, meals, and supplements" },
+  { href: "/grocery" as Href, title: "Grocery", detail: "Realtime aisle checklist" },
+  { href: "/search", title: "Search", detail: "Exercises, foods, and recipes" },
+];
 
 export default function HomeScreen() {
+  const theme = useTheme();
   const { email, signOut } = useAuth();
   const [onboarding, setOnboarding] = useState(false);
+  const [horizon, setHorizon] = useState<TimeHorizon>("7d");
+  const surface = useMemo(() => elevatedSurface(theme), [theme]);
 
   if (onboarding) return <OnboardingWizard onClose={() => setOnboarding(false)} />;
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            IronMacro
-          </ThemedText>
-        </ThemedView>
+      <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.header}>
+            <Typography variant="label" themeColor="textSecondary">
+              IronMacro
+            </Typography>
+            <Typography variant="display">Dashboard</Typography>
+            <ThemedText type="small" themeColor="textSecondary">
+              {email
+                ? email
+                : supabaseReady
+                  ? "Sign in to sync meals and sets."
+                  : "Add Supabase keys in .env to sync."}
+            </ThemedText>
+          </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+          <View style={[styles.card, surface]}>
+            <Typography variant="label" themeColor="textSecondary">
+              Time horizon
+            </Typography>
+            <View style={styles.horizonRow}>
+              {TIME_HORIZONS.map((value) => {
+                const active = horizon === value;
+                return (
+                  <Pressable
+                    key={value}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => setHorizon(value)}
+                    style={[
+                      styles.horizonChip,
+                      {
+                        borderColor: theme.border,
+                        backgroundColor: active ? theme.text : "transparent",
+                      },
+                    ]}
+                  >
+                    <ThemedText
+                      type="small"
+                      style={{
+                        color: active ? theme.background : theme.textSecondary,
+                        fontFamily: AppFonts.mono.medium,
+                        letterSpacing: 1.1,
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {TIME_HORIZON_LABELS[value]}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <ThemedText type="small" themeColor="textSecondary">
+              Horizon filters feed the web dashboard today. Mobile widgets follow next.
+            </ThemedText>
+          </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-          <HintRow
-            title="Supabase"
-            hint={
-              <ThemedText type="small">
-                {email ? email : supabaseReady ? 'configured' : 'add keys in .env'}
-              </ThemedText>
-            }
-          />
-          {email ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Set your calories" onPress={() => setOnboarding(true)}>
-              <ThemedText type="linkPrimary">Set your calories</ThemedText>
-            </Pressable>
-          ) : null}
-          {email ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={() => void signOut()}>
-              <ThemedText type="linkPrimary">Sign out</ThemedText>
-            </Pressable>
-          ) : null}
-        </ThemedView>
+          <View style={styles.linkStack}>
+            {LINKS.map((item) => (
+              <Link key={item.title} href={item.href} asChild>
+                <Pressable style={[styles.card, surface]}>
+                  <Typography variant="title">{item.title}</Typography>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {item.detail}
+                  </ThemedText>
+                </Pressable>
+              </Link>
+            ))}
+          </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
+          <PhysiqueMetricsCard />
+
+          <View style={[styles.card, surface, styles.footerCard]}>
+            <Typography variant="label" themeColor="textSecondary">
+              Appearance
+            </Typography>
+            <ThemeSwitcher />
+            {email ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Set your calories"
+                onPress={() => setOnboarding(true)}
+              >
+                <ThemedText type="linkPrimary">Set your calories</ThemedText>
+              </Pressable>
+            ) : null}
+            {email ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={() => void signOut()}>
+                <ThemedText type="linkPrimary">Sign out</ThemedText>
+              </Pressable>
+            ) : null}
+          </View>
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -95,35 +143,43 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
   },
   safeArea: {
     flex: 1,
+  },
+  scroll: {
     paddingHorizontal: Spacing.four,
-    alignItems: 'center',
+    paddingBottom: BottomTabInset + Spacing.four,
     gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
     maxWidth: MaxContentWidth,
+    width: "100%",
+    alignSelf: "center",
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  header: {
+    gap: Spacing.two,
+    paddingTop: Spacing.three,
   },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
+  card: {
+    gap: Spacing.two,
     paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
+    paddingVertical: Spacing.three,
     borderRadius: Spacing.four,
+  },
+  horizonRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Spacing.one,
+  },
+  horizonChip: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 999,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: Spacing.one,
+  },
+  linkStack: {
+    gap: Spacing.two,
+  },
+  footerCard: {
+    marginTop: Spacing.one,
   },
 });
