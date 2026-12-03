@@ -4,6 +4,8 @@
 
 export const DASHBOARD_WIDGET_IDS = [
   "macro-rings",
+  "consistency-matrix",
+  "correlation-canvas",
   "muscle-heatmap",
   "volume-landmarks",
   "volume-trend",
@@ -34,6 +36,8 @@ export const DEFAULT_DASHBOARD_LAYOUT: DashboardLayout = {
   version: 1,
   widgets: [
     { id: "macro-rings", span: "2x1" },
+    { id: "consistency-matrix", span: "2x1" },
+    { id: "correlation-canvas", span: "2x1" },
     { id: "muscle-heatmap", span: "2x2" },
     { id: "volume-landmarks", span: "2x1" },
     { id: "volume-trend", span: "2x1" },

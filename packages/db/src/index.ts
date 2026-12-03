@@ -34,6 +34,20 @@ export {
   isSupabaseConfigured,
   type IronMacroClient,
 } from "./client.ts";
+export { createSandboxFetch } from "./sandbox-fetch.ts";
+export {
+  sandboxAddSet,
+  sandboxExerciseName,
+  sandboxRemoveSet,
+  sandboxReplaceTaken,
+  sandboxTakenSlugs,
+  sandboxTodaySets,
+} from "./sandbox-memory.ts";
+export {
+  SANDBOX_PROFILE_ID,
+  practiceActorId,
+  useSandbox,
+} from "./sandbox-store.ts";
 export type {
   Database,
   Enums,
@@ -153,6 +167,44 @@ export {
   type DashboardWidgetLayout,
 } from "./dashboard-layout.ts";
 export {
+  adherenceScore,
+  buildConsistencyDays,
+  CONSISTENCY_CELL_PX,
+  CONSISTENCY_CELL_RX,
+  CONSISTENCY_COLUMNS,
+  CONSISTENCY_GAP_PX,
+  CONSISTENCY_QUERY_DAYS,
+  CONSISTENCY_ROWS,
+  CONSISTENCY_SCORE_FILL,
+  CONSISTENCY_SCORE_ZERO_STROKE,
+  CONSISTENCY_WEEKDAY_LABELS,
+  consistencyCellPaint,
+  consistencyColumns,
+  consistencyGridSize,
+  consistencyMonthLabels,
+  consistencyQueryRange,
+  readMacroTargets,
+  type AdherenceInput,
+  type AdherenceScore,
+  type ConsistencyCellPaint,
+  type ConsistencyDay,
+  type ConsistencyLogs,
+  type ConsistencyMealRow,
+  type ConsistencySupplementRow,
+  type ConsistencyWorkoutRow,
+} from "./consistency-matrix.ts";
+export {
+  buildCorrelationSeries,
+  CORRELATION_EMA_WARMUP_DAYS,
+  CORRELATION_VISIBLE_DAYS,
+  CORRELATION_VOLUME_DAYS,
+  correlationQueryRange,
+  type CorrelationDayLog,
+  type CorrelationPoint,
+  type CorrelationQueryRange,
+  type CorrelationWeightLog,
+} from "./correlation-canvas.ts";
+export {
   BAR_OPTIONS,
   formatKg,
   loadBarbell,
@@ -235,6 +287,19 @@ export {
   type PrSetSample,
   type PrType,
 } from "./personal-records.ts";
+export {
+  hasCompletedTour,
+  readCompletedTours,
+  isMicroTourId,
+  MICRO_TOURS,
+  microTourById,
+  MOBILE_CORE_TOUR,
+  WEB_CORE_TOUR,
+  withCompletedTour,
+  withoutMicroTours,
+  type MicroTourId,
+  type MicroTourStep,
+} from "./tours.ts";
 export {
   maintenanceCalories,
   mifflinStJeorBmr,

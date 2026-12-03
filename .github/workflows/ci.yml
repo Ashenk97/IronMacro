@@ -47,3 +47,4 @@ jobs:
           pnpm --filter @ironmacro/mobile test:session
           pnpm --filter @ironmacro/mobile test:oauth
           pnpm --filter @ironmacro/mobile test:catalog
+          pnpm --filter @ironmacro/mobile test:hint

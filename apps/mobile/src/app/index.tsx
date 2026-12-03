@@ -1,4 +1,4 @@
-import { TIME_HORIZON_LABELS, TIME_HORIZONS, type TimeHorizon } from "@ironmacro/db";
+import { TIME_HORIZON_LABELS, TIME_HORIZONS, useSandbox, type TimeHorizon } from "@ironmacro/db";
 import { isSupabaseConfigured } from "@ironmacro/db";
 import { Link, type Href } from "expo-router";
 import { useMemo, useState } from "react";
@@ -6,6 +6,8 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
+import { ScreenHeading } from "@/components/tour/screen-heading";
+import { TutorialsGuides } from "@/components/tour/tutorials-guides";
 import { PhysiqueMetricsCard } from "@/components/physique/physique-metrics-card";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { ThemedText } from "@/components/themed-text";
@@ -31,6 +33,7 @@ const LINKS: { href: Href; title: string; detail: string }[] = [
 export default function HomeScreen() {
   const theme = useTheme();
   const { email, signOut } = useAuth();
+  const sandbox = useSandbox((state) => state.isSandboxMode);
   const [onboarding, setOnboarding] = useState(false);
   const [horizon, setHorizon] = useState<TimeHorizon>("7d");
   const surface = useMemo(() => elevatedSurface(theme), [theme]);
@@ -44,11 +47,25 @@ export default function HomeScreen() {
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.header}>
+          <ScreenHeading>
+            <View style={styles.header}>
             <Typography variant="label" themeColor="textSecondary">
               IronMacro
             </Typography>
-            <Typography variant="display">Dashboard</Typography>
+            <View style={styles.titleRow}>
+              <Typography variant="display">Dashboard</Typography>
+              {sandbox ? null : (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => useSandbox.getState().enterSandbox()}
+                  style={styles.practice}
+                >
+                  <ThemedText type="small" style={styles.practiceLabel}>
+                    Practice
+                  </ThemedText>
+                </Pressable>
+              )}
+            </View>
             <ThemedText type="small" themeColor="textSecondary">
               {email
                 ? email
@@ -56,7 +73,8 @@ export default function HomeScreen() {
                   ? "Sign in to sync meals and sets."
                   : "Add Supabase keys in .env to sync."}
             </ThemedText>
-          </View>
+            </View>
+          </ScreenHeading>
 
           <View style={[styles.card, surface]}>
             <Typography variant="label" themeColor="textSecondary">
@@ -114,6 +132,8 @@ export default function HomeScreen() {
 
           <PhysiqueMetricsCard />
 
+          <TutorialsGuides />
+
           <View style={[styles.card, surface, styles.footerCard]}>
             <Typography variant="label" themeColor="textSecondary">
               Appearance
@@ -146,6 +166,26 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: Spacing.three,
+  },
+  practice: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#27272A",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  practiceLabel: {
+    fontFamily: AppFonts.mono.medium,
+    fontSize: 10,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    color: "#A3A3A3",
   },
   scroll: {
     paddingHorizontal: Spacing.four,

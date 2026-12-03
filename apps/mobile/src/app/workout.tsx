@@ -16,11 +16,14 @@ import { EmptyStateCard } from "@/components/empty-state";
 import { Measure } from "@/components/measure";
 import { ThemedText } from "@/components/themed-text";
 import { Typography } from "@/components/typography";
+import { TourTarget } from "@wrack/react-native-tour-guide";
+
+import { ScreenHeading } from "@/components/tour/screen-heading";
 import { BottomTabInset, elevatedSurface, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { readCachedExercises, syncExerciseCatalog } from "@/lib/exercise-catalog";
 import { searchExercises, type MasterExercise } from "@/lib/exercise-search";
-import { useSetBlocks } from "@ironmacro/db";
+import { estimatedOneRepMax, useSandbox, useSetBlocks } from "@ironmacro/db";
 import { lightImpact } from "@/lib/haptics";
 import {
   deleteWorkoutSet,
@@ -44,6 +47,7 @@ export default function WorkoutScreen() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [prToast, setPrToast] = useState<string | null>(null);
   const setsRevision = useRef(0);
+  const sandbox = useSandbox((state) => state.isSandboxMode);
 
   useEffect(() => {
     let cancelled = false;
@@ -85,7 +89,7 @@ export default function WorkoutScreen() {
     return startWorkoutSync((next) => {
       if (!cancelled) setReport(next);
     });
-  }, []);
+  }, [sandbox]);
 
   const syncLabel = report
     ? workoutSyncLabel({
@@ -152,6 +156,7 @@ export default function WorkoutScreen() {
         { backgroundColor: theme.background, paddingTop: insets.top + tabBarOffset },
       ]}>
       <View style={styles.header}>
+      <ScreenHeading tours={["tour_superset_grouping", "tour_1rm_matrix", "tour_barbell_loader"]}>
         <Typography variant="title">Log</Typography>
         <Typography variant="numeric" themeColor="textSecondary" style={{ fontSize: 14, lineHeight: 20 }}>
           {sets.length === 0
@@ -165,7 +170,9 @@ export default function WorkoutScreen() {
             {syncLabel}
           </ThemedText>
         ) : null}
+      </ScreenHeading>
       </View>
+      <SessionOneRm sets={sets} />
 
       <BarbellLoader />
       <SetBlockBoard />
@@ -175,8 +182,12 @@ export default function WorkoutScreen() {
           <ThemedText type="smallBold" style={styles.setsTitle}>
             Today's sets
           </ThemedText>
-          {sets.map((set) => (
-            <SwipeRow key={set.id} onDelete={() => removeSet(set)} onDuplicate={() => duplicateSet(set)}>
+          {sets.map((set, index) => (
+            <SwipeRow
+              key={set.id}
+              hint={index === 0}
+              onDelete={() => removeSet(set)}
+              onDuplicate={() => duplicateSet(set)}>
               <View style={[styles.setRow, elevatedSurface(theme)]}>
                 <View style={styles.setTitleRow}>
                   <ThemedText type="smallBold" compact>
@@ -267,6 +278,36 @@ export default function WorkoutScreen() {
   );
 }
 
+function SessionOneRm({ sets }: { sets: LoggedSet[] }) {
+  let best: LoggedSet | null = null;
+  let estimate = 0;
+  for (const set of sets) {
+    const next = estimatedOneRepMax(set.weightKg, set.reps);
+    if (next > estimate) {
+      estimate = next;
+      best = set;
+    }
+  }
+
+  return (
+    <View style={styles.oneRm}>
+      <TourTarget id="tour_1rm_matrix-estimate" style={styles.tourTarget}>
+        <ThemedText type="smallBold">{estimate > 0 ? `${estimate} kg e1RM` : "No estimate yet"}</ThemedText>
+      </TourTarget>
+      <TourTarget id="tour_1rm_matrix-source" style={styles.tourTarget}>
+        <ThemedText type="small" themeColor="textSecondary">
+          {best ? `From ${best.exerciseName}: ${best.weightKg} kg × ${best.reps}` : "Log a working set to fill the estimate."}
+        </ThemedText>
+      </TourTarget>
+      <TourTarget id="tour_1rm_matrix-formula" style={styles.tourTarget}>
+        <ThemedText type="small" themeColor="textSecondary">
+          Epley · weight × (1 + reps / 30)
+        </ThemedText>
+      </TourTarget>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -276,6 +317,14 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     paddingBottom: Spacing.two,
     gap: Spacing.one,
+  },
+  oneRm: {
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.three,
+  },
+  tourTarget: {
+    borderRadius: Spacing.three,
   },
   search: {
     marginHorizontal: Spacing.three,

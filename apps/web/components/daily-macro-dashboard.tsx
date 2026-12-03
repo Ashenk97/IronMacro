@@ -4,6 +4,7 @@ import {
   dailyMacros,
   DEFAULT_MACRO_TARGETS,
   formatMacro,
+  useSandbox,
   type MacroTargets,
 } from "@ironmacro/db";
 import { useEffect, useState, type FormEvent } from "react";
@@ -26,6 +27,7 @@ interface DashboardMeal {
 
 export function DailyMacroDashboard() {
   const [day] = useState(() => localDateISO());
+  const sandbox = useSandbox((state) => state.isSandboxMode);
   const [meals, setMeals] = useState<DashboardMeal[]>([]);
   const [consumed, setConsumed] = useState<Set<number>>(() => new Set());
   const [targets, setTargets] = useState<MacroTargets>({ ...DEFAULT_MACRO_TARGETS });
@@ -65,7 +67,7 @@ export function DailyMacroDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [day]);
+  }, [day, sandbox]);
 
   const ready = loadedDay === day;
 

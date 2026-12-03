@@ -107,20 +107,22 @@ export function SetBlockLogger() {
 
   return (
     <div className="flex flex-col gap-6">
-      <MasterSearch
-        label="Exercise"
-        placeholder="Search the exercise catalog"
-        value={name}
-        onValueChange={setName}
-        search={searchExercises}
-        itemLabel={exerciseResultLabel}
-        onSelect={addCatalogExercise}
-        variant="line"
-      />
+      <div id="superset-exercises">
+        <MasterSearch
+          label="Exercise"
+          placeholder="Search the exercise catalog"
+          value={name}
+          onValueChange={setName}
+          search={searchExercises}
+          itemLabel={exerciseResultLabel}
+          onSelect={addCatalogExercise}
+          variant="line"
+        />
+      </div>
       {syncNotice ? <p className="text-sm text-muted-foreground">{syncNotice}</p> : null}
 
       <DragDropContext onDragEnd={onDragEnd}>
-        <div className="flex flex-col gap-4">
+        <div id="superset-blocks" className="flex flex-col gap-4">
           {session.blocks.length === 0 ? (
             <EmptyStateCard
               scene="empty-workout"

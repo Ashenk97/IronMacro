@@ -3,6 +3,7 @@
 import {
   detectPersonalRecords,
   isSupabaseConfigured,
+  practiceActorId,
   type PrType,
 } from "@ironmacro/db";
 
@@ -116,7 +117,8 @@ export async function persistWorkoutSet(
   try {
     const db = createClient() as unknown as PersistTables;
     const { data: auth, error: authError } = await db.auth.getUser();
-    if (!auth.user) {
+    const userId = practiceActorId(auth.user?.id ?? null);
+    if (!userId) {
       if (authError && authError.name !== "AuthSessionMissingError") {
         throw new Error(authError.message);
       }
@@ -141,8 +143,8 @@ export async function persistWorkoutSet(
     }
 
     const day = localDateISO();
-    const logId = await ensureTodayLog(db, auth.user.id, day);
-    const history = await loadExerciseHistory(db, auth.user.id, exerciseId);
+    const logId = await ensureTodayLog(db, userId, day);
+    const history = await loadExerciseHistory(db, userId, exerciseId);
     const pr = detectPersonalRecords(
       { weightKg: input.weightKg, reps: input.reps },
       history.map((row) => ({ weightKg: Number(row.weight_kg), reps: Number(row.reps) })),
@@ -152,7 +154,7 @@ export async function persistWorkoutSet(
       (history.reduce((max, row) => Math.max(max, Number(row.set_number) || 0), 0) + 1);
 
     const { error } = await db.from("workout_sets").insert({
-      profile_id: auth.user.id,
+      profile_id: userId,
       workout_log_id: logId,
       master_exercise_id: exerciseId,
       set_number: setNumber,

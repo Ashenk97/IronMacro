@@ -1,4 +1,4 @@
-import { createSupabaseClient, type IronMacroClient } from "@ironmacro/db";
+import { createSandboxFetch, createSupabaseClient, type IronMacroClient } from "@ironmacro/db";
 import { Platform } from "react-native";
 import "react-native-url-polyfill/auto";
 
@@ -14,7 +14,8 @@ export const supabase: IronMacroClient | null =
   url && publishableKey && !webServer
     ? createSupabaseClient(url, publishableKey, {
         global: {
-          fetch: createSessionFetch({
+          fetch: createSandboxFetch(
+            createSessionFetch({
             fetchImpl: globalThis.fetch.bind(globalThis),
             isOnline: deviceIsOnlineNow,
             enqueue: async (write) => {
@@ -23,6 +24,7 @@ export const supabase: IronMacroClient | null =
               await store.enqueue(write);
             },
           }),
+          ),
         },
         auth: {
           storage: authStorage,

@@ -532,6 +532,7 @@ export type Database = {
         Row: {
           birth_date: string | null
           body_weight_kg: number | null
+          completed_tours: string[]
           created_at: string
           dashboard_layout: NonNullable<Json>
           display_name: string | null
@@ -550,6 +551,7 @@ export type Database = {
         Insert: {
           birth_date?: string | null
           body_weight_kg?: number | null
+          completed_tours?: string[]
           created_at?: string
           dashboard_layout?: NonNullable<Json>
           display_name?: string | null
@@ -567,6 +569,7 @@ export type Database = {
         Update: {
           birth_date?: string | null
           body_weight_kg?: number | null
+          completed_tours?: string[]
           created_at?: string
           dashboard_layout?: NonNullable<Json>
           display_name?: string | null

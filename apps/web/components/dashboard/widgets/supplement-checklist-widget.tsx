@@ -1,5 +1,6 @@
 "use client";
 
+import { useSandbox } from "@ironmacro/db";
 import { useEffect } from "react";
 
 import { localDateISO, SUPPLEMENT_STACK } from "@/lib/nutrition";
@@ -10,10 +11,11 @@ export function SupplementChecklistWidget() {
   const taken = useSupplementStack((state) => state.taken);
   const ready = useSupplementStack((state) => state.ready);
   const notice = useSupplementStack((state) => state.notice);
+  const sandbox = useSandbox((state) => state.isSandboxMode);
 
   useEffect(() => {
     void useSupplementStack.getState().hydrate(localDateISO());
-  }, []);
+  }, [sandbox]);
 
   const done = SUPPLEMENT_STACK.filter((item) => taken[item.slug]).length;
 

@@ -1,4 +1,4 @@
-import { isSupabaseConfigured } from "@ironmacro/db";
+import { isSupabaseConfigured, practiceActorId } from "@ironmacro/db";
 
 import { uncheckedDefaultIds } from "@/lib/daily-stack";
 import { foodSearchText, MASTER_SEARCH_LIMIT } from "@/lib/master-search";
@@ -364,9 +364,8 @@ function tables(): NutritionTables {
 
 async function currentUserId(db: NutritionTables): Promise<string | null> {
   const { data, error } = await db.auth.getUser();
-  if (data.user) return data.user.id;
   if (error && error.name !== "AuthSessionMissingError") throw new Error(error.message);
-  return null;
+  return practiceActorId(data.user?.id ?? null);
 }
 
 async function requiredUserId(db: NutritionTables): Promise<string> {

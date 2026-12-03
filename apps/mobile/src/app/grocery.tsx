@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ScreenHeading } from "@/components/tour/screen-heading";
 import { Typography } from "@/components/typography";
 import { elevatedSurface, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
@@ -127,13 +128,15 @@ export default function GroceryScreen() {
         { paddingTop: insets.top + Spacing.four, paddingBottom: insets.bottom + Spacing.six },
       ]}
     >
-      <Typography variant="label" themeColor="textSecondary" style={styles.meta}>
-        Smart grocery
-      </Typography>
-      <Typography variant="title">Aisle checklist</Typography>
-      <Typography variant="body" themeColor="textSecondary">
-        Plan batches on desktop, then tap items off here. Quantities are normalized to grams or liters.
-      </Typography>
+      <ScreenHeading>
+        <Typography variant="label" themeColor="textSecondary" style={styles.meta}>
+          Smart grocery
+        </Typography>
+        <Typography variant="title">Aisle checklist</Typography>
+        <Typography variant="body" themeColor="textSecondary">
+          Plan batches on desktop, then tap items off here. Quantities are normalized to grams or liters.
+        </Typography>
+      </ScreenHeading>
       {notice ? (
         <Typography variant="body" themeColor="textSecondary">
           {notice}

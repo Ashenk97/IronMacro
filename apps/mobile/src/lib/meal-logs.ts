@@ -1,4 +1,4 @@
-import { isSupabaseConfigured } from "@ironmacro/db";
+import { isSupabaseConfigured, practiceActorId } from "@ironmacro/db";
 
 import { deviceIsOnlineNow } from "@/lib/session-recovery/network";
 import { readPersistedAuthSession } from "@/lib/session-recovery/persist";
@@ -163,9 +163,9 @@ interface MealLogClient {
 
 async function mealUserId(db: MealLogClient): Promise<string | null> {
   const { data } = await db.auth.getSession();
-  if (data.session?.user.id) return data.session.user.id;
+  if (data.session?.user.id) return practiceActorId(data.session.user.id);
   const persisted = await readPersistedAuthSession();
-  return persisted?.userId ?? null;
+  return practiceActorId(persisted?.userId ?? null);
 }
 
 function localDateISO(date = new Date()): string {

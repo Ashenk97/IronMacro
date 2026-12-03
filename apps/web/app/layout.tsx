@@ -4,6 +4,7 @@ import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { AccountBar } from "@/components/account-bar";
 import { CommandPalette } from "@/components/command-palette";
 import { ThemeProvider } from "@/components/theme-provider";
+import { TourProvider } from "@/components/tour/tour-provider";
 import { WorkoutResume } from "@/components/workout-resume";
 
 import "./globals.css";
@@ -34,10 +35,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col font-sans">
         <ThemeProvider>
-          <AccountBar />
-          {children}
-          <WorkoutResume />
-          <CommandPalette />
+          <TourProvider>
+            <AccountBar />
+            {children}
+            <WorkoutResume />
+            <CommandPalette />
+          </TourProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -1,3 +1,6 @@
+import { TourTarget } from "@wrack/react-native-tour-guide";
+
+import { ScreenHeading } from "@/components/tour/screen-heading";
 import { FlashList } from "@shopify/flash-list";
 import { EMPTY_CATALOG_FILTERS, type CatalogFilterSelection } from "@ironmacro/db";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -122,23 +125,27 @@ export default function MasterSearchScreen() {
         { backgroundColor: theme.background, paddingTop: insets.top + tabBarOffset },
       ]}>
       <View style={styles.header}>
-        <ThemedText type="subtitle">Search</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {cacheSummary(hits.length, query, refreshing)}
-        </ThemedText>
+        <ScreenHeading>
+          <ThemedText type="subtitle">Search</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {cacheSummary(hits.length, query, refreshing)}
+          </ThemedText>
+        </ScreenHeading>
       </View>
 
-      <TextInput
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Search exercises and ingredients"
-        accessibilityLabel="Search exercises and ingredients"
-        placeholderTextColor={theme.textSecondary}
-        autoCapitalize="none"
-        autoCorrect={false}
-        clearButtonMode="while-editing"
-        style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement }]}
-      />
+      <TourTarget id="search-bar" style={styles.searchFrame}>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search exercises and ingredients"
+          accessibilityLabel="Search exercises and ingredients"
+          placeholderTextColor={theme.textSecondary}
+          autoCapitalize="none"
+          autoCorrect={false}
+          clearButtonMode="while-editing"
+          style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+        />
+      </TourTarget>
 
       <View style={styles.scopes}>
         {SCOPES.map((item) => {
@@ -230,9 +237,12 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.two,
     gap: Spacing.one,
   },
-  search: {
+  searchFrame: {
     marginHorizontal: Spacing.three,
     marginBottom: Spacing.two,
+    borderRadius: Spacing.three,
+  },
+  search: {
     borderRadius: Spacing.three,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,

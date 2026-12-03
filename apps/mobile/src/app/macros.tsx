@@ -3,8 +3,11 @@ import {
   DEFAULT_MACRO_TARGETS,
   formatMacro,
   isSupabaseConfigured,
+  useSandbox,
   type MacroTargets,
 } from "@ironmacro/db";
+import { TourTarget } from "@wrack/react-native-tour-guide";
+import { ScreenHeading } from "@/components/tour/screen-heading";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,6 +24,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { lightImpact } from "@/lib/haptics";
 import { deleteMealLog, loadTodayMealLogs, type LoggedMeal } from "@/lib/meal-logs";
 import { localDateISO, SUPPLEMENT_STACK } from "@/lib/nutrition";
+import { macrosScrollRef } from "@/components/tour/mobile-core-tour";
 import {
   loadSupplementTaken,
   subscribeSupplementDay,
@@ -35,6 +39,7 @@ export default function MacrosScreen() {
   const [supplements, setSupplements] = useState<Set<string>>(() => new Set());
   const [targets, setTargets] = useState<MacroTargets>({ ...DEFAULT_MACRO_TARGETS });
   const [notice, setNotice] = useState<string | null>(null);
+  const sandbox = useSandbox((state) => state.isSandboxMode);
   const [name, setName] = useState("");
   const [protein, setProtein] = useState("");
   const [carbs, setCarbs] = useState("");
@@ -50,7 +55,7 @@ export default function MacrosScreen() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [sandbox]);
 
   useEffect(() => {
     const day = localDateISO();
@@ -65,7 +70,7 @@ export default function MacrosScreen() {
       cancelled = true;
       unsubscribe();
     };
-  }, []);
+  }, [sandbox]);
 
   function toggle(id: number) {
     setConsumed((current) => {
@@ -131,13 +136,34 @@ export default function MacrosScreen() {
 
   return (
     <ScrollView
+      ref={macrosScrollRef}
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={[styles.page, { paddingTop: insets.top + Spacing.four, paddingBottom: insets.bottom + Spacing.six }]}
     >
-      <Typography variant="title">Daily macros</Typography>
-      <Typography variant="body" themeColor="textSecondary">
-        Check a meal when you eat it. The rings count only the meals you check.
-      </Typography>
+      <ScreenHeading tours={["tour_batch_prep_reverse"]}>
+        <Typography variant="title">Daily macros</Typography>
+        <Typography variant="body" themeColor="textSecondary">
+          Check a meal when you eat it. The rings count only the meals you check.
+        </Typography>
+      </ScreenHeading>
+      <TourTarget id="tour_batch_prep_reverse-jars" style={styles.tourTarget}>
+        <ThemedText type="smallBold">Jar count</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          The multiplier turns one jar into the full batch.
+        </ThemedText>
+      </TourTarget>
+      <TourTarget id="tour_batch_prep_reverse-total" style={styles.tourTarget}>
+        <ThemedText type="smallBold">Batch total</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Edit the total when the pantry is short. One serving is rebuilt from that amount.
+        </ThemedText>
+      </TourTarget>
+      <TourTarget id="tour_batch_prep_reverse-per-jar" style={styles.tourTarget}>
+        <ThemedText type="smallBold">Per jar</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          Each jar’s amount and macros follow the reversed total.
+        </ThemedText>
+      </TourTarget>
       <MacroRings summary={summary} />
       <PhysiqueMetricsCard />
       <View style={styles.targets}>
@@ -205,23 +231,25 @@ export default function MacrosScreen() {
       {supplements.size === 0 ? (
         <EmptyStateIllustration scene="empty-supplements" style={{ maxWidth: 180, alignSelf: "center" }} />
       ) : null}
-      {SUPPLEMENT_STACK.map((item) => {
-        const checked = supplements.has(item.slug);
-        return (
-          <Pressable
-            key={item.slug}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked }}
-            accessibilityLabel={item.name}
-            onPress={() => toggleSupplement(item.slug)}
-            style={[styles.meal, elevatedSurface(theme), checked ? { borderColor: theme.text } : null]}
-          >
-            <ThemedText type="smallBold" compact>
-              {checked ? "Taken" : "Not taken"} · {item.name}
-            </ThemedText>
-          </Pressable>
-        );
-      })}
+      <TourTarget id="supplement-checklist" style={styles.checklist}>
+        {SUPPLEMENT_STACK.map((item) => {
+          const checked = supplements.has(item.slug);
+          return (
+            <Pressable
+              key={item.slug}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked }}
+              accessibilityLabel={item.name}
+              onPress={() => toggleSupplement(item.slug)}
+              style={[styles.meal, elevatedSurface(theme), checked ? { borderColor: theme.text } : null]}
+            >
+              <ThemedText type="smallBold" compact>
+                {checked ? "Taken" : "Not taken"} · {item.name}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
+      </TourTarget>
       <TextInput
         accessibilityLabel="Meal name"
         value={name}
@@ -286,6 +314,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: Spacing.two,
+  },
+  tourTarget: {
+    borderRadius: Spacing.three,
+    gap: Spacing.one,
+  },
+  checklist: {
+    gap: Spacing.three,
+    borderRadius: Spacing.three,
   },
   meal: {
     borderWidth: 1,

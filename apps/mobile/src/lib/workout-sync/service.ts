@@ -1,5 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { formatPrBadge } from "@ironmacro/db";
+import {
+  formatPrBadge,
+  sandboxAddSet,
+  sandboxExerciseName,
+  sandboxRemoveSet,
+  sandboxTodaySets,
+  useSandbox,
+} from "@ironmacro/db";
 import { AppState } from "react-native";
 import * as Network from "expo-network";
 
@@ -47,6 +54,9 @@ let latest: SyncReport | null = null;
 const listeners = new Set<(report: SyncReport) => void>();
 
 export function loadTodayWorkout(): Promise<LoggedSet[]> {
+  if (useSandbox.getState().isSandboxMode) {
+    return Promise.resolve(sandboxTodaySets(localDateISO()).map(sandboxRowToLogged));
+  }
   return serialized(async () => {
     const store = await readyStore();
     const rows = await store.listToday(localDateISO());
@@ -56,6 +66,13 @@ export function loadTodayWorkout(): Promise<LoggedSet[]> {
 
 /** Writes the set to SQLite and queues the server mutation before any network call. */
 export function saveWorkoutSet(input: SaveWorkoutSetInput): Promise<SavedWorkoutSet> {
+  if (useSandbox.getState().isSandboxMode) {
+    const row = sandboxAddSet({ ...input, day: localDateISO() });
+    return Promise.resolve({
+      set: sandboxRowToLogged(row),
+      report: publish({ status: "synced", pushed: 0, pending: 0, unsyncedSets: 0, errors: 0 }),
+    });
+  }
   const saved = serialized(async () => {
     const store = await readyStore();
     const row = await store.saveSet({
@@ -71,6 +88,10 @@ export function saveWorkoutSet(input: SaveWorkoutSetInput): Promise<SavedWorkout
 }
 
 export function deleteWorkoutSet(localId: string): Promise<void> {
+  if (useSandbox.getState().isSandboxMode) {
+    sandboxRemoveSet(Number(localId));
+    return Promise.resolve();
+  }
   const removed = serialized(async () => {
     const store = await readyStore();
     await store.removeSet(localId);
@@ -84,6 +105,9 @@ export function deleteWorkoutSet(localId: string): Promise<void> {
  * pushes the queue to the Supabase REST API once a connection is available.
  */
 export function syncQueuedWorkouts(): Promise<SyncReport> {
+  if (useSandbox.getState().isSandboxMode) {
+    return Promise.resolve(publish({ status: "synced", pushed: 0, pending: 0, unsyncedSets: 0, errors: 0 }));
+  }
   return serialized(async () => {
     const store = await readyStore();
     const online = deviceIsOnline(await Network.getNetworkStateAsync());
@@ -203,6 +227,21 @@ function serialized<T>(work: () => Promise<T>): Promise<T> {
     () => undefined,
   );
   return run;
+}
+
+function sandboxRowToLogged(row: Record<string, unknown>): LoggedSet {
+  const exerciseId = Number(row.master_exercise_id);
+  return {
+    id: String(row.id),
+    exerciseId,
+    exerciseName: sandboxExerciseName(exerciseId),
+    weightKg: Number(row.weight_kg),
+    reps: Number(row.reps),
+    setNumber: Number(row.set_number),
+    isPr: false,
+    prType: null,
+    prBadge: null,
+  };
 }
 
 function toLoggedSet(row: StoredSet): LoggedSet {

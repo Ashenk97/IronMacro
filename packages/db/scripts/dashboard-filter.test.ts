@@ -20,6 +20,8 @@ test("time horizons cover 7D through ALL", () => {
 test("muscle filter related widgets and labels", () => {
   assert.equal(isMuscleFilterRelated("volume-trend"), true);
   assert.equal(isMuscleFilterRelated("macro-rings"), false);
+  assert.equal(isMuscleFilterRelated("consistency-matrix"), false);
+  assert.equal(isMuscleFilterRelated("correlation-canvas"), false);
   assert.equal(muscleFilterLabel("quadriceps"), "QUADRICEPS");
   assert.equal(muscleFilterLabel("upper-back"), "UPPER BACK");
 });

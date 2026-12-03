@@ -161,7 +161,7 @@ export function BatchPrepCalculator() {
           ))}
         </div>
 
-        <label className="flex flex-col gap-2 text-sm">
+        <label id="batch-prep-jars" className="flex flex-col gap-2 text-sm">
           <span className="flex items-center justify-between">
             <span className="text-muted-foreground">Batch multiplier</span>
             <span className="font-medium">
@@ -188,11 +188,14 @@ export function BatchPrepCalculator() {
         </Button>
       </div>
 
-      <div className="batch-print flex flex-col gap-4 rounded-xl border border-border p-4">
+      <div id="batch-prep-reverse" className="batch-print flex flex-col gap-4 rounded-xl border border-border p-4">
         <div>
           <h3 className="text-section-title">Shopping list</h3>
           <p className="text-sm text-muted-foreground">
             {scaled.jars} {scaled.jars === 1 ? "jar" : "jars"}
+          </p>
+          <p id="batch-prep-per-jar" className="text-sm text-muted-foreground">
+            Edit a batch total in the sheet. Each jar is rebuilt from that amount.
           </p>
         </div>
         {scaled.items.length === 0 ? (

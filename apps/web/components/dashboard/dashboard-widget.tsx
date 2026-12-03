@@ -1,9 +1,12 @@
 "use client";
 
-import type { DashboardSpan } from "@ironmacro/db";
+import type { DashboardSpan, MicroTourId } from "@ironmacro/db";
 import { cn } from "cn";
 import { GripVertical } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
+
+import { TourHelpButton } from "@/components/tour/tour-help-button";
+import Link from "next/link";
 
 const SPAN_CLASS: Record<DashboardSpan, string> = {
   "1x1": "md:col-span-1 md:row-span-1",
@@ -16,6 +19,7 @@ export function dashboardSpanClass(span: DashboardSpan): string {
 }
 
 export function DashboardWidget({
+  id,
   title,
   eyebrow,
   description,
@@ -24,11 +28,13 @@ export function DashboardWidget({
   dropTarget,
   dragHandleProps,
   onCycleSpan,
+  helpTour,
   span,
   style,
   className,
   children,
 }: {
+  id?: string;
   title: string;
   eyebrow?: string;
   description?: string;
@@ -37,6 +43,7 @@ export function DashboardWidget({
   dropTarget?: boolean;
   dragHandleProps?: React.HTMLAttributes<HTMLButtonElement>;
   onCycleSpan?: () => void;
+  helpTour?: MicroTourId;
   span: DashboardSpan;
   style?: CSSProperties;
   className?: string;
@@ -44,6 +51,7 @@ export function DashboardWidget({
 }) {
   return (
     <article
+      id={id}
       style={style}
       className={cn(
         "relative flex h-full min-h-[14rem] flex-col gap-6 rounded-3xl bg-zinc-50 py-8 text-card-foreground shadow-md dark:border dark:border-zinc-900 dark:bg-zinc-950 dark:shadow-none",
@@ -74,7 +82,11 @@ export function DashboardWidget({
             <GripVertical className="size-4" aria-hidden />
           </button>
         </div>
-      ) : null}
+      ) : (
+        <div className="absolute top-8 right-8 z-20">
+          {helpTour ? <TourHelpButton tourId={helpTour} /> : <TutorialsMark />}
+        </div>
+      )}
 
       <header className="flex flex-col gap-2 px-8 pr-16">
         {eyebrow ? <p className="text-meta text-muted-foreground">{eyebrow}</p> : null}
@@ -83,6 +95,17 @@ export function DashboardWidget({
       </header>
       <div className="flex min-h-0 flex-1 flex-col px-8">{children}</div>
     </article>
+  );
+}
+
+const helpClass =
+  "inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border border-zinc-800 font-mono text-[11px] leading-none text-zinc-500 hover:text-white";
+
+function TutorialsMark() {
+  return (
+    <Link href="/#tutorials" aria-label="Tutorials and guides" className={helpClass}>
+      ?
+    </Link>
   );
 }
 

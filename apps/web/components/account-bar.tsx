@@ -3,7 +3,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { CommandPaletteTrigger } from "@/components/command-palette-trigger";
+import { TelemetryBar } from "@/components/telemetry-bar";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { signOut } from "@/lib/supabase/auth-actions";
@@ -11,17 +11,17 @@ import { createClient } from "@/lib/supabase/server";
 
 export function AccountBar() {
   return (
-    <header className="flex h-14 items-center justify-between gap-4 border-b px-6">
-      <Link href="/" className="text-sm font-semibold tracking-tight">
+    <header className="sticky top-0 z-40 flex h-12 items-center gap-3 border-b border-zinc-900 bg-black/80 px-4 backdrop-blur-md sm:px-6">
+      <Link href="/" className="shrink-0 text-sm font-semibold tracking-tight">
         IronMacro
       </Link>
-      <div className="flex items-center gap-3">
-        <CommandPaletteTrigger />
+      <TelemetryBar />
+      <div className="hidden shrink-0 xl:block">
         <ThemeSwitcher />
-        <Suspense fallback={<span className="h-8 w-24" />}>
-          <AccountActions />
-        </Suspense>
       </div>
+      <Suspense fallback={<span className="h-7 w-16 shrink-0" />}>
+        <AccountActions />
+      </Suspense>
     </header>
   );
 }
@@ -45,6 +45,9 @@ async function AccountActions() {
   return (
     <div className="flex items-center gap-3">
       <span className="max-w-56 truncate text-sm text-muted-foreground">{email}</span>
+      <Link href="/#tutorials" className="text-sm text-muted-foreground hover:text-foreground">
+        Settings
+      </Link>
       <form action={signOut}>
         <button type="submit" className={buttonVariants({ variant: "outline", size: "sm" })}>
           Sign out

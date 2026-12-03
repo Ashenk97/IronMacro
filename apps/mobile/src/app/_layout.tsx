@@ -12,6 +12,8 @@ import { ResumeWorkout } from "@/components/workout/resume-workout";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { AppThemeProvider, useAppTheme } from "@/lib/app-theme";
 import { useAppFonts } from "@/lib/load-app-fonts";
+import { SandboxBanner } from "@/components/sandbox-banner";
+import { MobileTourRoot } from "@/components/tour/mobile-core-tour";
 import { startSessionRecovery } from "@/lib/session-recovery/service";
 import { startWorkoutSync } from "@/lib/workout-sync/service";
 
@@ -46,6 +48,7 @@ function RootGate() {
     <QuickActionGestureHost>
       <AnimatedSplashOverlay />
       <WorkoutSync />
+      <SandboxBanner />
       <AppTabs />
       <ResumeWorkout />
     </QuickActionGestureHost>
@@ -89,9 +92,11 @@ export default function TabLayout() {
       <AppThemeProvider>
         <AuthProvider>
           <SessionRecovery />
-          <NavigationTheme>
-            <RootGate />
-          </NavigationTheme>
+          <MobileTourRoot>
+            <NavigationTheme>
+              <RootGate />
+            </NavigationTheme>
+          </MobileTourRoot>
         </AuthProvider>
       </AppThemeProvider>
     </GestureHandlerRootView>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SetBlockLoggerLoader } from "@/components/set-block-logger-loader";
+import { TourHelpButton } from "@/components/tour/tour-help-button";
 
 export const metadata: Metadata = {
   title: "Workout log · IronMacro",
@@ -25,14 +26,17 @@ export default function WorkoutPage() {
           Barbell loader
         </Link>
       </div>
-      <header className="flex flex-col gap-2">
+      <header className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-2">
         <p className="text-meta text-muted-foreground">IronMacro</p>
         <h1 className="text-page-title">Workout log</h1>
-        <p className="max-w-2xl text-muted-foreground">
+        <p id="superset-group" className="max-w-2xl text-muted-foreground">
           Drag exercises into one set block to bracket a superset. While that block is running, the
           inputs move from Exercise A to Exercise B. Rest stays off until every exercise in the round
           is logged. A drop-set stays on one exercise until you finish the drops.
         </p>
+        </div>
+        <TourHelpButton tourId="tour_superset_grouping" />
       </header>
       <SetBlockLoggerLoader />
     </main>

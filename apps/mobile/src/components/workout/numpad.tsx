@@ -1,3 +1,4 @@
+import { TourTarget } from "@wrack/react-native-tour-guide";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Measure } from "@/components/measure";
@@ -49,66 +50,68 @@ export function Numpad({
   }
 
   return (
-    <View style={[styles.pad, { backgroundColor: theme.backgroundElement }]}>
-      <View style={styles.fields}>
-        <FieldButton
-          label="Weight"
-          unit="kg"
-          value={weight || "—"}
-          selected={field === "weight"}
-          onPress={() => onChangeField("weight")}
-        />
-        <FieldButton
-          label="Reps"
-          unit="reps"
-          value={reps || "—"}
-          selected={field === "reps"}
-          onPress={() => onChangeField("reps")}
-        />
+    <TourTarget id="numpad" style={styles.padShape}>
+      <View style={[styles.pad, { backgroundColor: theme.backgroundElement }]}>
+        <View style={styles.fields}>
+          <FieldButton
+            label="Weight"
+            unit="kg"
+            value={weight || "—"}
+            selected={field === "weight"}
+            onPress={() => onChangeField("weight")}
+          />
+          <FieldButton
+            label="Reps"
+            unit="reps"
+            value={reps || "—"}
+            selected={field === "reps"}
+            onPress={() => onChangeField("reps")}
+          />
+        </View>
+        <View style={styles.keys}>
+          {KEY_ROWS.map((row) => (
+            <View key={row.join()} style={styles.keyRow}>
+              {row.map((key) => {
+                const decimalLocked = key === "." && field !== "weight";
+                return (
+                  <Pressable
+                    key={key}
+                    accessibilityRole="button"
+                    accessibilityLabel={key === "backspace" ? "Delete" : key === "." ? "Decimal" : key}
+                    accessibilityState={{ disabled: decimalLocked }}
+                    disabled={decimalLocked}
+                    onPress={() => press(key)}
+                    style={({ pressed }) => [
+                      styles.key,
+                      {
+                        backgroundColor: pressed ? theme.backgroundSelected : theme.background,
+                        opacity: decimalLocked ? 0.35 : 1,
+                      },
+                    ]}>
+                    <Typography variant="numeric" compact style={styles.keyLabel}>
+                      {key === "backspace" ? "⌫" : key}
+                    </Typography>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add set"
+          disabled={!canAdd}
+          onPress={onAddSet}
+          style={({ pressed }) => [
+            styles.add,
+            { backgroundColor: theme.text, opacity: !canAdd ? 0.35 : pressed ? 0.8 : 1 },
+          ]}>
+          <ThemedText type="smallBold" compact style={{ color: theme.background }}>
+            Add set
+          </ThemedText>
+        </Pressable>
       </View>
-      <View style={styles.keys}>
-        {KEY_ROWS.map((row) => (
-          <View key={row.join()} style={styles.keyRow}>
-            {row.map((key) => {
-              const decimalLocked = key === "." && field !== "weight";
-              return (
-                <Pressable
-                  key={key}
-                  accessibilityRole="button"
-                  accessibilityLabel={key === "backspace" ? "Delete" : key === "." ? "Decimal" : key}
-                  accessibilityState={{ disabled: decimalLocked }}
-                  disabled={decimalLocked}
-                  onPress={() => press(key)}
-                  style={({ pressed }) => [
-                    styles.key,
-                    {
-                      backgroundColor: pressed ? theme.backgroundSelected : theme.background,
-                      opacity: decimalLocked ? 0.35 : 1,
-                    },
-                  ]}>
-                  <Typography variant="numeric" compact style={styles.keyLabel}>
-                    {key === "backspace" ? "⌫" : key}
-                  </Typography>
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Add set"
-        disabled={!canAdd}
-        onPress={onAddSet}
-        style={({ pressed }) => [
-          styles.add,
-          { backgroundColor: theme.text, opacity: !canAdd ? 0.35 : pressed ? 0.8 : 1 },
-        ]}>
-        <ThemedText type="smallBold" compact style={{ color: theme.background }}>
-          Add set
-        </ThemedText>
-      </Pressable>
-    </View>
+    </TourTarget>
   );
 }
 
@@ -148,6 +151,12 @@ function FieldButton({
 }
 
 const styles = StyleSheet.create({
+  padShape: {
+    borderTopLeftRadius: Spacing.four,
+    borderTopRightRadius: Spacing.four,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+  },
   pad: {
     gap: Spacing.two,
     padding: Spacing.three,

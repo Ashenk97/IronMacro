@@ -1,4 +1,4 @@
-import { formatPrBadge, isSupabaseConfigured, type PrType } from "@ironmacro/db";
+import { formatPrBadge, isSupabaseConfigured, practiceActorId, type PrType } from "@ironmacro/db";
 
 import { createClient } from "@/lib/supabase/client";
 
@@ -79,7 +79,8 @@ export async function loadRecentPrs(limit = 8): Promise<RecentPrsResult> {
   try {
     const db = createClient() as unknown as PrTables;
     const { data: auth, error: authError } = await db.auth.getUser();
-    if (!auth.user) {
+    const userId = practiceActorId(auth.user?.id ?? null);
+    if (!userId) {
       if (authError && authError.name !== "AuthSessionMissingError") {
         throw new Error(authError.message);
       }
@@ -94,6 +95,7 @@ export async function loadRecentPrs(limit = 8): Promise<RecentPrsResult> {
     const { data, error } = await db
       .from("workout_sets")
       .select("id,master_exercise_id,weight_kg,reps,pr_type,created_at")
+      .eq("profile_id", userId)
       .eq("is_pr", true)
       .order("created_at", { ascending: false })
       .limit(limit);

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSandbox } from "@ironmacro/db";
 import { useEffect, useRef, useState } from "react";
 
 import { BatchPrepCalculator } from "@/components/batch-prep-calculator";
@@ -29,6 +30,7 @@ import {
   type StackSlug,
 } from "@/lib/nutrition";
 import { useSupplementStack } from "@/lib/supplement-stack-store";
+import { TourHelpButton } from "@/components/tour/tour-help-button";
 
 export function NutritionDashboard() {
   const [day, setDay] = useState(() => localDateISO());
@@ -48,11 +50,12 @@ export function NutritionDashboard() {
   const stackSaving = useSupplementStack((state) => state.saving);
   const stackConfigured = useSupplementStack((state) => state.configured);
   const stackSignedIn = useSupplementStack((state) => state.signedIn);
+  const sandbox = useSandbox((state) => state.isSandboxMode);
   const ready = loadedDay === day;
 
   useEffect(() => {
     void useSupplementStack.getState().hydrate(day);
-  }, [day]);
+  }, [day, sandbox]);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,7 +71,7 @@ export function NutritionDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [day]);
+  }, [day, sandbox]);
 
   function toggleSupplement(slug: string) {
     if (!day || !ready || !stackReady) return;
@@ -105,6 +108,8 @@ export function NutritionDashboard() {
             <Measure value={formatAmount(totals.calories)} unit="kcal logged" size="sm" />
           </p>
         </div>
+        <div className="flex items-start gap-3">
+          <TourHelpButton tourId="tour_batch_prep_reverse" />
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">Day</span>
           <input
@@ -114,6 +119,7 @@ export function NutritionDashboard() {
             className="h-9 rounded-lg border border-input bg-background px-3"
           />
         </label>
+        </div>
       </header>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">

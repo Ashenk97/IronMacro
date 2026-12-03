@@ -1,6 +1,6 @@
 import { useCallback, useRef, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { Gesture } from "react-native-gesture-handler";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -12,9 +12,9 @@ import Animated, {
 } from "react-native-reanimated";
 import { SymbolView } from "expo-symbols";
 
+import { GestureHintWrapper } from "@/components/gesture-hint-wrapper";
 import { swipeDecision, type SwipeDecision } from "@/components/swipe-action";
-import { ThemedText } from "@/components/themed-text";
-import { useTheme } from "@/hooks/use-theme";
+import { dismissSwipeHint } from "@/lib/swipe-hint-storage";
 
 const spring = { damping: 28, stiffness: 320 };
 
@@ -22,14 +22,17 @@ export function SwipeRow({
   children,
   onDelete,
   onDuplicate,
+  hint = false,
 }: {
   children: ReactNode;
   onDelete: () => void;
   onDuplicate?: () => void;
+  /** One-time duplicate peek. Only the first active set row sets this. */
+  hint?: boolean;
 }) {
-  const theme = useTheme();
   const translateX = useSharedValue(0);
   const rowWidth = useSharedValue(0);
+  const interacting = useRef(false);
   const deleteRef = useRef(onDelete);
   const duplicateRef = useRef(onDuplicate);
   deleteRef.current = onDelete;
@@ -40,10 +43,18 @@ export function SwipeRow({
     if (decision === "duplicate") duplicateRef.current?.();
   }, []);
 
+  const markInteracting = useCallback((active: boolean) => {
+    interacting.current = active;
+    if (active && duplicateRef.current) void dismissSwipeHint();
+  }, []);
+
   const canDuplicate = onDuplicate != null;
   const gesture = Gesture.Pan()
     .activeOffsetX([-16, 16])
     .failOffsetY([-14, 14])
+    .onStart(() => {
+      runOnJS(markInteracting)(true);
+    })
     .onUpdate((event) => {
       const width = rowWidth.value;
       const limit = width > 0 ? width : 0;
@@ -65,11 +76,11 @@ export function SwipeRow({
         return;
       }
       translateX.value = withSpring(0, spring);
+    })
+    .onFinalize(() => {
+      runOnJS(markInteracting)(false);
     });
 
-  const faceStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
-  }));
   const trashStyle = useAnimatedStyle(() => ({
     opacity: interpolate(translateX.value, [-48, -12], [1, 0], Extrapolation.CLAMP),
   }));
@@ -90,16 +101,14 @@ export function SwipeRow({
           />
         </Animated.View>
       </View>
-      {onDuplicate ? (
-        <View style={[styles.copyUnderlay, { backgroundColor: theme.text }]}>
-          <ThemedText type="smallBold" style={styles.copyLabel}>
-            Copy
-          </ThemedText>
-        </View>
-      ) : null}
-      <GestureDetector gesture={gesture}>
-        <Animated.View style={faceStyle}>{children}</Animated.View>
-      </GestureDetector>
+      <GestureHintWrapper
+        enabled={hint}
+        revealDuplicate={canDuplicate}
+        translateX={translateX}
+        interacting={interacting}
+        gesture={gesture}>
+        {children}
+      </GestureHintWrapper>
     </View>
   );
 }
@@ -119,18 +128,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingRight: 20,
     backgroundColor: "#dc2626",
-  },
-  copyUnderlay: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    alignItems: "flex-start",
-    justifyContent: "center",
-    paddingLeft: 20,
-  },
-  copyLabel: {
-    color: "#ffffff",
   },
 });

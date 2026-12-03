@@ -15,7 +15,7 @@ export function BarbellLoader() {
   return (
     <div className="flex flex-col gap-6">
       <form className="flex flex-col gap-4 sm:flex-row sm:items-end" onSubmit={(event) => event.preventDefault()}>
-        <label className="flex flex-col gap-1 text-sm">
+        <label id="barbell-target" className="flex flex-col gap-1 text-sm">
           Target weight
           <span className="flex items-center gap-2">
             <input
@@ -30,7 +30,7 @@ export function BarbellLoader() {
             <span className="text-muted-foreground">kg</span>
           </span>
         </label>
-        <fieldset className="flex flex-wrap gap-2">
+        <fieldset id="barbell-bar" className="flex flex-wrap gap-2">
           <legend className="mb-1 text-sm">Bar</legend>
           {BAR_OPTIONS.map((option) => (
             <label
@@ -51,7 +51,7 @@ export function BarbellLoader() {
       </form>
 
       <PressScale>
-      <section className="rounded-xl border border-border p-4">
+      <section id="barbell-sleeve" className="rounded-xl border border-border p-4">
         <h2 className="text-section-title">Sleeve</h2>
         <p className="mt-1 text-sm text-muted-foreground">{message}</p>
         <div className="mt-4 overflow-x-auto">

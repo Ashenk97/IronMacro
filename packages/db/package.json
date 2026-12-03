@@ -10,7 +10,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/catalog.test.ts scripts/catalog-filters.test.ts scripts/muscle-heat.test.ts scripts/set-blocks.test.ts scripts/barbell-loader.test.ts scripts/daily-macros.test.ts scripts/workout-checkpoint.test.ts scripts/onboarding.test.ts scripts/body-composition.test.ts scripts/grocery.test.ts scripts/personal-records.test.ts scripts/volume-landmarks.test.ts scripts/dashboard-layout.test.ts scripts/dashboard-filter.test.ts",
+    "test": "node --test scripts/catalog.test.ts scripts/catalog-filters.test.ts scripts/muscle-heat.test.ts scripts/set-blocks.test.ts scripts/barbell-loader.test.ts scripts/daily-macros.test.ts scripts/workout-checkpoint.test.ts scripts/onboarding.test.ts scripts/body-composition.test.ts scripts/grocery.test.ts scripts/personal-records.test.ts scripts/volume-landmarks.test.ts scripts/dashboard-layout.test.ts scripts/dashboard-filter.test.ts scripts/consistency-matrix.test.ts scripts/correlation-canvas.test.ts scripts/tours.test.ts scripts/sandbox.test.ts",
     "ingest": "node scripts/ingest-catalogs.ts",
     "gen:types": "supabase gen types typescript --schema public --remote > src/database.types.ts"
   },

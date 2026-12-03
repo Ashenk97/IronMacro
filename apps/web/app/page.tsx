@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { TutorialsGuides } from "@/components/tour/tutorials-guides";
 import { PhysiqueMetricsCard } from "@/components/physique-metrics-card";
 import { PressScale } from "@/components/press-scale";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +22,8 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-12 px-6 py-16">
       <DashboardShell configured={supabaseReady} />
+
+      <TutorialsGuides />
 
       <section className="flex flex-col gap-5">
         <PhysiqueMetricsCard />

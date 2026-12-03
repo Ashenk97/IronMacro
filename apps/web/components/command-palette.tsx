@@ -19,6 +19,7 @@ import { searchWebCatalog, type WebCatalogHit } from "@/lib/catalog-search";
 import { MASTER_SEARCH_DEBOUNCE_MS } from "@/lib/master-search";
 import { addMealLog, searchFoods, type FoodChoice } from "@/lib/nutrition-db";
 import { DEFAULT_DAILY_STACK, localDateISO, SUPPLEMENT_STACK, type StackSlug } from "@/lib/nutrition";
+import { REST_TIMER_EVENT } from "@/lib/shortcut-sheet";
 import { useSupplementStack } from "@/lib/supplement-stack-store";
 
 const NAV = [
@@ -149,6 +150,14 @@ export function CommandPalette() {
     if (store.session.rest.ready) store.startRest();
     router.push("/workout");
   }
+
+  useEffect(() => {
+    function onRestTimer() {
+      startRestTimer();
+    }
+    window.addEventListener(REST_TIMER_EVENT, onRestTimer);
+    return () => window.removeEventListener(REST_TIMER_EVENT, onRestTimer);
+  }, [router]);
 
   async function toggleDailySupplements() {
     const day = localDateISO();

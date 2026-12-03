@@ -1,7 +1,7 @@
 "use client";
 
 import { createBrowserClient } from "@supabase/ssr";
-import type { Database, IronMacroClient } from "@ironmacro/db";
+import { createSandboxFetch, type Database, type IronMacroClient } from "@ironmacro/db";
 
 import { authCookieOptions } from "@/lib/supabase/cookies";
 
@@ -18,5 +18,8 @@ export function createClient(): IronMacroClient {
   return createBrowserClient<Database>(url, publishableKey, {
     cookieOptions: authCookieOptions,
     auth: { flowType: "pkce" },
+    global: {
+      fetch: createSandboxFetch(globalThis.fetch.bind(globalThis)),
+    },
   });
 }

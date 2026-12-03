@@ -2,6 +2,7 @@ import {
   estimatedOneRepMax,
   horizonWindow,
   isSupabaseConfigured,
+  practiceActorId,
   trackedRegionsFor,
   type PrType,
   type TimeHorizon,
@@ -345,9 +346,8 @@ function chunks(ids: readonly number[]): number[][] {
 
 async function currentUserId(db: TrainingTables): Promise<string | null> {
   const { data, error } = await db.auth.getUser();
-  if (data.user) return data.user.id;
   if (error && error.name !== "AuthSessionMissingError") throw new Error(error.message);
-  return null;
+  return practiceActorId(data.user?.id ?? null);
 }
 
 function configured(): boolean {

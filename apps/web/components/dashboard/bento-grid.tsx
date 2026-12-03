@@ -21,6 +21,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import {
   isDashboardWidgetId,
+  type MicroTourId,
   isMuscleFilterRelated,
   nextDashboardSpan,
   type DashboardLayout,
@@ -37,6 +38,8 @@ import {
   dashboardSpanClass,
 } from "@/components/dashboard/dashboard-widget";
 import { BatchPrepSummaryWidget } from "@/components/dashboard/widgets/batch-prep-summary-widget";
+import { ConsistencyMatrix } from "@/components/dashboard/widgets/consistency-matrix";
+import { CorrelationCanvas } from "@/components/dashboard/widgets/correlation-canvas";
 import { Estimated1rmWidget } from "@/components/dashboard/widgets/estimated-1rm-widget";
 import { MacroRingsWidget } from "@/components/dashboard/widgets/macro-rings-widget";
 import { MuscleHeatmapWidget } from "@/components/dashboard/widgets/muscle-heatmap-widget";
@@ -48,6 +51,17 @@ import { VolumeTrendWidget } from "@/components/dashboard/widgets/volume-trend-w
 import { useDashboardFilterStore } from "@/lib/dashboard-filter-store";
 import { cn } from "cn";
 
+const HELP_TOUR: Partial<Record<DashboardWidgetId, MicroTourId>> = {
+  "batch-prep-summary": "tour_batch_prep_reverse",
+  "estimated-1rm": "tour_1rm_matrix",
+};
+
+const TOUR_ANCHOR: Partial<Record<DashboardWidgetId, string>> = {
+  "macro-rings": "macro-rings-card",
+  "batch-prep-summary": "batch-prep-grid",
+  "muscle-heatmap": "muscle-heatmap",
+};
+
 const META: Record<
   DashboardWidgetId,
   { title: string; eyebrow: string; description: string }
@@ -56,6 +70,16 @@ const META: Record<
     title: "Macro rings",
     eyebrow: "Daily macros",
     description: "Average intake against targets for the selected horizon.",
+  },
+  "consistency-matrix": {
+    title: "Consistency",
+    eyebrow: "365-day protocol",
+    description: "One square per day. The accent marks a 100% protocol day.",
+  },
+  "correlation-canvas": {
+    title: "Correlation",
+    eyebrow: "Weight · intake · tonnage",
+    description: "Daily calories behind the 7-day weight average and rolling weekly volume.",
   },
   "muscle-heatmap": {
     title: "Muscle heatmap",
@@ -257,6 +281,7 @@ function WidgetShell({
   const meta = META[widget.id];
   return (
     <DashboardWidget
+      id={TOUR_ANCHOR[widget.id]}
       title={meta.title}
       eyebrow={meta.eyebrow}
       description={meta.description}
@@ -264,9 +289,10 @@ function WidgetShell({
       dragging={dragging}
       dropTarget={dropTarget}
       dragHandleProps={dragHandleProps}
-      onCycleSpan={onCycleSpan}
-      span={widget.span as DashboardSpan}
-    >
+          onCycleSpan={onCycleSpan}
+          helpTour={HELP_TOUR[widget.id]}
+          span={widget.span as DashboardSpan}
+        >
       {children}
     </DashboardWidget>
   );
@@ -276,6 +302,10 @@ function renderWidgetBody(id: DashboardWidgetId): ReactNode {
   switch (id) {
     case "macro-rings":
       return <MacroRingsWidget />;
+    case "consistency-matrix":
+      return <ConsistencyMatrix />;
+    case "correlation-canvas":
+      return <CorrelationCanvas />;
     case "muscle-heatmap":
       return <MuscleHeatmapWidget />;
     case "volume-landmarks":

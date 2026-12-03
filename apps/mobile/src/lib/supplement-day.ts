@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { sandboxReplaceTaken, sandboxTakenSlugs, useSandbox } from "@ironmacro/db";
 
 import { DEFAULT_DAILY_STACK, isStackSlug, localDateISO } from "@/lib/nutrition";
 
@@ -24,6 +25,9 @@ function publish(day: string, taken: ReadonlySet<string>): void {
 }
 
 export async function loadSupplementTaken(day = localDateISO()): Promise<Set<string>> {
+  if (useSandbox.getState().isSandboxMode) {
+    return new Set(sandboxTakenSlugs(day).filter(isStackSlug));
+  }
   const raw = await AsyncStorage.getItem(storageKey(day));
   if (!raw) return new Set();
   try {
@@ -36,6 +40,11 @@ export async function loadSupplementTaken(day = localDateISO()): Promise<Set<str
 }
 
 async function writeTaken(day: string, taken: Set<string>): Promise<void> {
+  if (useSandbox.getState().isSandboxMode) {
+    sandboxReplaceTaken(day, [...taken]);
+    publish(day, taken);
+    return;
+  }
   await AsyncStorage.setItem(storageKey(day), JSON.stringify([...taken]));
   publish(day, taken);
 }

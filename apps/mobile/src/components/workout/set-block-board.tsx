@@ -1,3 +1,4 @@
+import { TourTarget } from "@wrack/react-native-tour-guide";
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import DraggableFlatList, { ScaleDecorator, type RenderItemParams } from "react-native-draggable-flatlist";
@@ -47,7 +48,10 @@ export function SetBlockBoard() {
   if (rows.length === 0 && name.length === 0) {
     return (
       <View style={styles.section}>
-        <ThemedText type="smallBold">Set blocks</ThemedText>
+        <TourTarget id="tour_superset_grouping-blocks" style={styles.tourTarget}>
+          <ThemedText type="smallBold">Set blocks</ThemedText>
+        </TourTarget>
+        <TourTarget id="tour_superset_grouping-exercises" style={styles.tourTarget}>
         <EmptyStateCard
           scene="empty-workout"
           headline="No sets logged"
@@ -61,14 +65,24 @@ export function SetBlockBoard() {
           }}
           style={{ paddingVertical: Spacing.two }}
         />
+        </TourTarget>
+        <TourTarget id="tour_superset_grouping-group" style={styles.tourTarget}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Group with next brackets two blocks into one superset. Ungroup splits them again.
+          </ThemedText>
+        </TourTarget>
       </View>
     );
   }
 
   return (
     <View style={styles.section}>
-      <ThemedText type="smallBold">Set blocks</ThemedText>
-      <InvisibleField label="Add an exercise" value={name} onChangeText={setName} onSubmitEditing={addNamed} />
+      <TourTarget id="tour_superset_grouping-blocks" style={styles.tourTarget}>
+        <ThemedText type="smallBold">Set blocks</ThemedText>
+      </TourTarget>
+      <TourTarget id="tour_superset_grouping-exercises" style={styles.tourTarget}>
+        <InvisibleField label="Add an exercise" value={name} onChangeText={setName} onSubmitEditing={addNamed} />
+      </TourTarget>
       <View style={{ height: Math.min(320, Math.max(88, rows.length * 64)) }}>
         <DraggableFlatList
           data={rows}
@@ -96,6 +110,11 @@ export function SetBlockBoard() {
           )}
         />
       </View>
+      <TourTarget id="tour_superset_grouping-group" style={styles.tourTarget}>
+        <ThemedText type="small" themeColor="textSecondary">
+          Group with next brackets two blocks into one superset. Ungroup splits them again.
+        </ThemedText>
+      </TourTarget>
     </View>
   );
 }
@@ -268,21 +287,23 @@ export function SetBlockPerform({
             }}
           />
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !view.canStartRest }}
-          disabled={!view.canStartRest}
-          onPress={startRest}
-          style={[styles.rest, { opacity: view.canStartRest ? 1 : 0.4, borderColor: theme.text }]}
-        >
-          {session.rest.running ? (
-            <Measure value={formatRest(session.rest.secondsRemaining)} unit="rest" size="md" compact />
-          ) : (
-            <ThemedText type="small" compact>
-              Start rest
-            </ThemedText>
-          )}
-        </Pressable>
+        <TourTarget id="rest-timer" style={styles.restTarget}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !view.canStartRest }}
+            disabled={!view.canStartRest}
+            onPress={startRest}
+            style={[styles.rest, { opacity: view.canStartRest ? 1 : 0.4, borderColor: theme.text }]}
+          >
+            {session.rest.running ? (
+              <Measure value={formatRest(session.rest.secondsRemaining)} unit="rest" size="md" compact />
+            ) : (
+              <ThemedText type="small" compact>
+                Start rest
+              </ThemedText>
+            )}
+          </Pressable>
+        </TourTarget>
         {session.rest.ready || session.rest.running ? <TextButton label="Skip rest" onPress={skipRest} /> : null}
       </View>
       <ThemedText type="small" themeColor="textSecondary">
@@ -363,6 +384,12 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "baseline",
     gap: Spacing.three,
+  },
+  tourTarget: {
+    borderRadius: Spacing.three,
+  },
+  restTarget: {
+    borderRadius: Spacing.three,
   },
   rest: {
     borderWidth: 1,

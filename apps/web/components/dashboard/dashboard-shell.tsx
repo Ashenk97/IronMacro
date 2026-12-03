@@ -10,6 +10,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BentoGrid } from "@/components/dashboard/bento-grid";
 import { DashboardTrainingProvider } from "@/components/dashboard/dashboard-training-context";
 import { TimeHorizonScrubber } from "@/components/dashboard/time-horizon-scrubber";
+import { ShortcutSheet } from "@/components/shortcut-sheet";
+import { CoreDashboardTour } from "@/components/tour/core-dashboard-tour";
 import { loadDashboardLayout, saveDashboardLayout } from "@/lib/dashboard-layout-store";
 import { cn } from "cn";
 
@@ -84,13 +86,17 @@ export function DashboardShell({
         </button>
       </header>
 
+      <ShortcutSheet />
       <DashboardTrainingProvider>
         <div className="flex flex-col gap-5">
           <TimeHorizonScrubber />
           {!ready ? (
             <p className="text-sm text-muted-foreground">Loading layout…</p>
           ) : (
-            <BentoGrid layout={layout} editing={editing} onChange={persist} />
+            <>
+              <CoreDashboardTour />
+              <BentoGrid layout={layout} editing={editing} onChange={persist} />
+            </>
           )}
         </div>
       </DashboardTrainingProvider>

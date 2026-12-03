@@ -1,3 +1,4 @@
+import { TourTarget } from "@wrack/react-native-tour-guide";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
@@ -18,6 +19,7 @@ export function BarbellLoader() {
   return (
     <View style={styles.section}>
       <ThemedText type="smallBold">Barbell loader</ThemedText>
+      <TourTarget id="tour_barbell_loader-target" style={styles.tourTarget}>
       <View style={styles.controls}>
         <TextInput
           accessibilityLabel="Target weight in kilograms"
@@ -33,6 +35,8 @@ export function BarbellLoader() {
           kg
         </Typography>
       </View>
+      </TourTarget>
+      <TourTarget id="tour_barbell_loader-bar" style={styles.tourTarget}>
       <View style={styles.bars}>
         {BAR_OPTIONS.map((option) => {
           const selected = option.kg === barKg;
@@ -54,12 +58,15 @@ export function BarbellLoader() {
           );
         })}
       </View>
+      </TourTarget>
       <ThemedText type="small" themeColor="textSecondary">
         {load?.message ?? "Enter a target weight."}
       </ThemedText>
+      <TourTarget id="tour_barbell_loader-sleeve" style={styles.tourTarget}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <Sleeve plates={plates} />
       </ScrollView>
+      </TourTarget>
     </View>
   );
 }
@@ -109,6 +116,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.three,
+  },
+  tourTarget: {
+    borderRadius: Spacing.three,
   },
   controls: {
     flexDirection: "row",

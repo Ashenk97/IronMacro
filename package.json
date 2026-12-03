@@ -7,7 +7,7 @@
     "build": "turbo build",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
-    "test": "pnpm --filter @ironmacro/db test && pnpm --filter @ironmacro/mobile test:sync && pnpm --filter @ironmacro/mobile test:session && pnpm --filter @ironmacro/mobile test:oauth && pnpm --filter @ironmacro/mobile test:catalog",
+    "test": "pnpm --filter @ironmacro/db test && pnpm --filter @ironmacro/mobile test:sync && pnpm --filter @ironmacro/mobile test:session && pnpm --filter @ironmacro/mobile test:oauth && pnpm --filter @ironmacro/mobile test:catalog && pnpm --filter @ironmacro/mobile test:hint",
     "ingest:catalogs": "pnpm --filter @ironmacro/db ingest"
   },
   "devDependencies": {

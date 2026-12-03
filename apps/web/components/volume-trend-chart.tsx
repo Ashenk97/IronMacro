@@ -47,6 +47,8 @@ export function VolumeTrendChart({
             name="Weekly volume"
             stroke="var(--foreground)"
             strokeWidth={2}
+            isAnimationActive
+            animationDuration={700}
             dot={{ r: 3, stroke: "var(--foreground)", fill: "var(--background)" }}
             activeDot={{ r: 5 }}
           />
