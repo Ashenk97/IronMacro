@@ -326,6 +326,40 @@ test("imported sets keep separate numbers for each exercise", async () => {
   assert.equal(await store.pendingCount(), 4);
 });
 
+test("a stale realtime payload does not revert a newer local set", async () => {
+  const store = await memoryStore();
+  const saved = await store.saveSet(setInput());
+  await store.assignSessionRemoteId(saved.sessionLocalId, 40);
+  await store.assignSetRemoteId(saved.localId, 70);
+
+  const ignored = await store.applyRemoteSet({
+    remoteId: 70,
+    workoutLogId: 40,
+    exerciseId: 18,
+    setNumber: 1,
+    weightKg: 40,
+    reps: 3,
+    setKind: "working",
+    updatedAt: "2026-11-09T08:00:00.000Z",
+  });
+  const applied = await store.applyRemoteSet({
+    remoteId: 70,
+    workoutLogId: 40,
+    exerciseId: 18,
+    setNumber: 1,
+    weightKg: 110,
+    reps: 5,
+    setKind: "working",
+    updatedAt: "2026-11-09T09:00:00.000Z",
+  });
+
+  const row = await store.setByLocalId(saved.localId);
+  assert.equal(ignored, "ignored");
+  assert.equal(applied, "applied");
+  assert.equal(row?.weightKg, 110);
+  assert.equal(row?.reps, 5);
+});
+
 async function memoryStore(): Promise<WorkoutStore> {
   return openWorkoutStore(nodeSql(new DatabaseSync(":memory:")));
 }

@@ -1,4 +1,4 @@
-import { detectPersonalRecords, type PrType } from "@ironmacro/db";
+import { detectPersonalRecords, remoteIsNewer, type PrType } from "@ironmacro/db";
 
 export type SqlValue = string | number | null;
 
@@ -78,6 +78,27 @@ export interface WorkoutStore {
   assignSessionRemoteId(localId: string, remoteId: number): Promise<void>;
   assignSetRemoteId(localId: string, remoteId: number): Promise<void>;
   markQueue(id: number, state: "pending" | "error" | "done", error: string | null): Promise<void>;
+  applyRemoteSession(input: RemoteSession): Promise<"applied" | "ignored">;
+  applyRemoteSet(input: RemoteSet): Promise<"applied" | "ignored">;
+}
+
+export interface RemoteSession {
+  remoteId: number;
+  performedOn: string;
+  startedAt: string;
+  title: string | null;
+  updatedAt: string;
+}
+
+export interface RemoteSet {
+  remoteId: number;
+  workoutLogId: number;
+  exerciseId: number;
+  setNumber: number;
+  weightKg: number;
+  reps: number;
+  setKind: "working" | "dropset";
+  updatedAt: string;
 }
 
 const SCHEMA = `
@@ -89,7 +110,8 @@ create table if not exists workout_sessions (
   performed_on text not null,
   started_at text not null,
   title text,
-  created_at text not null
+  created_at text not null,
+  updated_at text not null
 );
 
 create table if not exists workout_sets (
@@ -104,7 +126,8 @@ create table if not exists workout_sets (
   reps integer not null,
   is_pr integer not null default 0,
   pr_type text,
-  created_at text not null
+  created_at text not null,
+  updated_at text not null
 );
 
 create unique index if not exists workout_sets_position_idx
@@ -171,6 +194,15 @@ async function ensureWorkoutSetColumns(sql: SqlExecutor): Promise<void> {
   }
   if (!names.has("pr_type")) {
     await sql.exec("alter table workout_sets add column pr_type text");
+  }
+  if (!names.has("updated_at")) {
+    await sql.exec("alter table workout_sets add column updated_at text");
+    await sql.exec("update workout_sets set updated_at = created_at where updated_at is null");
+  }
+  const sessions = await sql.all<{ name: string }>("pragma table_info(workout_sessions)");
+  if (!sessions.some((column) => column.name === "updated_at")) {
+    await sql.exec("alter table workout_sessions add column updated_at text");
+    await sql.exec("update workout_sessions set updated_at = created_at where updated_at is null");
   }
 }
 
@@ -297,7 +329,8 @@ export function createWorkoutStore(sql: SqlExecutor): WorkoutStore {
       return null;
     },
     pendingCount: async () => count(sql, "select count(*) as count from sync_queue where state = 'pending'"),
-    unsyncedSetCount: async () => count(sql, "select count(*) as count from workout_sets where remote_id is null"),
+    unsyncedSetCount: async () =>
+      count(sql, "select count(*) as count from workout_sets where remote_id is null and exercise_id > 0"),
     errorCount: async () => count(sql, "select count(*) as count from sync_queue where state = 'error'"),
     async assignSessionRemoteId(localId, remoteId) {
       await sql.run("update workout_sessions set remote_id = ? where local_id = ?", [remoteId, localId]);
@@ -314,6 +347,12 @@ export function createWorkoutStore(sql: SqlExecutor): WorkoutStore {
         [state, error, attempt, id],
       );
     },
+    applyRemoteSession(input) {
+      return applyRemoteSession(sql, input);
+    },
+    applyRemoteSet(input) {
+      return applyRemoteSet(sql, input);
+    },
   };
 }
 
@@ -327,9 +366,9 @@ async function insertSet(sql: SqlExecutor, input: NewSetInput): Promise<StoredSe
     const localId = createLocalId();
     const startedAt = input.now.toISOString();
     await sql.run(
-      `insert into workout_sessions (local_id, remote_id, performed_on, started_at, title, created_at)
-       values (?, null, ?, ?, null, ?)`,
-      [localId, input.performedOn, startedAt, startedAt],
+      `insert into workout_sessions (local_id, remote_id, performed_on, started_at, title, created_at, updated_at)
+       values (?, null, ?, ?, null, ?, ?)`,
+      [localId, input.performedOn, startedAt, startedAt, startedAt],
     );
     await enqueue(sql, "insert_session", localId, startedAt);
     session = {
@@ -358,8 +397,8 @@ async function insertSet(sql: SqlExecutor, input: NewSetInput): Promise<StoredSe
   await sql.run(
     `insert into workout_sets (
        local_id, session_local_id, remote_id, exercise_id, exercise_name,
-       set_number, set_kind, weight_kg, reps, is_pr, pr_type, created_at
-     ) values (?, ?, null, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       set_number, set_kind, weight_kg, reps, is_pr, pr_type, created_at, updated_at
+     ) values (?, ?, null, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       localId,
       session.localId,
@@ -372,9 +411,10 @@ async function insertSet(sql: SqlExecutor, input: NewSetInput): Promise<StoredSe
       pr.isPr ? 1 : 0,
       pr.prType,
       createdAt,
+      createdAt,
     ],
   );
-  await enqueue(sql, "insert_set", localId, createdAt);
+  if (input.exerciseId > 0) await enqueue(sql, "insert_set", localId, createdAt);
 
   return {
     localId,
@@ -390,6 +430,73 @@ async function insertSet(sql: SqlExecutor, input: NewSetInput): Promise<StoredSe
     prType: pr.prType,
     createdAt,
   };
+}
+
+async function applyRemoteSession(sql: SqlExecutor, input: RemoteSession): Promise<"applied" | "ignored"> {
+  const rows = await sql.all<{ local_id: string; updated_at: string | null }>(
+    "select local_id, updated_at from workout_sessions where remote_id = ?",
+    [input.remoteId],
+  );
+  const existing = rows[0];
+  if (existing && !remoteIsNewer(input.updatedAt, existing.updated_at)) return "ignored";
+  if (existing) {
+    await sql.run(
+      `update workout_sessions
+          set performed_on = ?, started_at = ?, title = ?, updated_at = ?
+        where local_id = ?`,
+      [input.performedOn, input.startedAt, input.title, input.updatedAt, existing.local_id],
+    );
+    return "applied";
+  }
+  await sql.run(
+    `insert into workout_sessions (local_id, remote_id, performed_on, started_at, title, created_at, updated_at)
+     values (?, ?, ?, ?, ?, ?, ?)`,
+    [createLocalId(), input.remoteId, input.performedOn, input.startedAt, input.title, input.startedAt, input.updatedAt],
+  );
+  return "applied";
+}
+
+async function applyRemoteSet(sql: SqlExecutor, input: RemoteSet): Promise<"applied" | "ignored"> {
+  const rows = await sql.all<{ local_id: string; updated_at: string | null }>(
+    "select local_id, updated_at from workout_sets where remote_id = ?",
+    [input.remoteId],
+  );
+  const existing = rows[0];
+  if (existing && !remoteIsNewer(input.updatedAt, existing.updated_at)) return "ignored";
+  if (existing) {
+    await sql.run(
+      `update workout_sets
+          set set_number = ?, set_kind = ?, weight_kg = ?, reps = ?, updated_at = ?
+        where local_id = ?`,
+      [input.setNumber, input.setKind, input.weightKg, input.reps, input.updatedAt, existing.local_id],
+    );
+    return "applied";
+  }
+  const sessions = await sql.all<{ local_id: string }>(
+    "select local_id from workout_sessions where remote_id = ?",
+    [input.workoutLogId],
+  );
+  const sessionLocalId = sessions[0]?.local_id;
+  if (!sessionLocalId) return "ignored";
+  await sql.run(
+    `insert into workout_sets (
+       local_id, session_local_id, remote_id, exercise_id, exercise_name,
+       set_number, set_kind, weight_kg, reps, is_pr, pr_type, created_at, updated_at
+     ) values (?, ?, ?, ?, 'Exercise', ?, ?, ?, ?, 0, null, ?, ?)`,
+    [
+      createLocalId(),
+      sessionLocalId,
+      input.remoteId,
+      input.exerciseId,
+      input.setNumber,
+      input.setKind,
+      input.weightKg,
+      input.reps,
+      input.updatedAt,
+      input.updatedAt,
+    ],
+  );
+  return "applied";
 }
 
 async function deleteSet(sql: SqlExecutor, localId: string): Promise<void> {
@@ -461,7 +568,7 @@ function assertSet(
   reps: number,
   performedOn: string,
 ): void {
-  if (!Number.isInteger(exerciseId) || exerciseId <= 0) {
+  if (!Number.isInteger(exerciseId) || exerciseId === 0) {
     throw new Error("Choose an exercise from the catalog.");
   }
   if (!exerciseName) throw new Error("Exercise name is missing.");

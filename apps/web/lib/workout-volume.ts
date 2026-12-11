@@ -2,6 +2,9 @@ import {
   isSupabaseConfigured,
   practiceActorId,
   muscleHeatWindow,
+  missingCustomExerciseSets,
+  readCustomExercises,
+  stampCustomExercises,
   weeklyMuscleVolume,
   weeklyVolumeLandmarks,
   type WeeklyMuscleHeat,
@@ -178,8 +181,11 @@ export async function loadMuscleHeatmap(today = new Date()): Promise<MuscleHeatm
     }
 
     const { start, end } = muscleHeatWindow(today);
-    const sets = await fetchVolumeSets(db, userId, start, end);
-    const heat = weeklyMuscleVolume(sets, today);
+    const [sets, preferences] = await Promise.all([
+      fetchVolumeSets(db, userId, start, end),
+      loadProfilePreferences(db, userId),
+    ]);
+    const heat = weeklyMuscleVolume(withCustomSets(sets, preferences), today);
     return {
       heat,
       configured: true,
@@ -222,7 +228,7 @@ export async function loadVolumeLandmarks(today = new Date()): Promise<VolumeLan
     const preferences = await loadProfilePreferences(db, userId);
     const landmarksWindow = weeklyVolumeLandmarks([], today, preferences);
     const sets = await fetchVolumeSets(db, userId, landmarksWindow.priorStart, landmarksWindow.end);
-    const landmarks = weeklyVolumeLandmarks(sets, today, preferences);
+    const landmarks = weeklyVolumeLandmarks(withCustomSets(sets, preferences), today, preferences);
     const hasSets = landmarks.muscles.some((muscle) => muscle.sets > 0 || muscle.priorSets > 0);
     return {
       landmarks,
@@ -238,6 +244,12 @@ export async function loadVolumeLandmarks(today = new Date()): Promise<VolumeLan
       notice: error instanceof Error ? error.message : "Could not load volume landmarks.",
     };
   }
+}
+
+function withCustomSets(sets: readonly VolumeSet[], preferences: unknown): VolumeSet[] {
+  const custom = readCustomExercises(preferences);
+  const stamped = stampCustomExercises(sets, custom);
+  return [...stamped, ...missingCustomExerciseSets(stamped, custom)];
 }
 
 async function loadProfilePreferences(db: VolumeTables, userId: string): Promise<unknown> {
@@ -265,6 +277,7 @@ async function fetchVolumeSets(db: VolumeTables, userId: string, start: string, 
         reps: asNumber(set.reps),
         setKind: set.set_kind,
         muscles: muscles.get(Number(set.master_exercise_id)) ?? [],
+        exerciseId: Number(set.master_exercise_id),
       },
     ];
   });

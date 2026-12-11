@@ -1,0 +1,9 @@
+appId: com.ironmacro.app
+name: A right drag past the duplicate threshold copies the set
+tags:
+  - android
+  - gesture
+---
+- extendedWaitUntil:
+    visible: "2 sets this session"
+    timeout: 15000

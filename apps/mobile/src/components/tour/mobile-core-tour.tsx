@@ -1,3 +1,4 @@
+import { brand } from "@ironmacro/config";
 import {
   emptySession,
   hasCompletedTour,
@@ -15,6 +16,7 @@ import { BottomTabInset } from "@/constants/theme";
 import { AppFonts } from "@/constants/typography";
 import { useAuth } from "@/lib/auth-context";
 import { loadCompletedTours, markTourCompleted } from "@/lib/completed-tours";
+import { offerStarterTemplatesIfEmpty } from "@/lib/starter-import";
 
 /** Scroll view on the macros screen, so the supplement step can bring the checklist on screen. */
 export const macrosScrollRef = createRef<ComponentRef<typeof ScrollView>>();
@@ -118,7 +120,7 @@ const mobileCoreConfig = {
     borderRadius: 16,
     titleColor: "#E6E6E6",
     descriptionColor: "#A3A3A3",
-    primaryButtonColor: "#466EFF",
+    primaryButtonColor: brand.color.accent,
     buttonTextColor: "#FFFFFF",
     titleStyle: { fontFamily: AppFonts.sans.bold },
     containerStyle: {
@@ -129,6 +131,7 @@ const mobileCoreConfig = {
   onTourEnd: (_completed: boolean) => {
     releaseTourSeed();
     void markTourCompleted(MOBILE_CORE_TOUR);
+    void offerStarterTemplatesIfEmpty();
   },
 };
 

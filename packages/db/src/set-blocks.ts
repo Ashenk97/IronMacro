@@ -127,7 +127,7 @@ export function addExercise(
   ids: { blockId: string; exerciseId: string },
 ): SetBlockSession {
   const name = exercise.name.trim();
-  if (!name || !Number.isInteger(exercise.exerciseId) || exercise.exerciseId < 0) return session;
+  if (!name || !Number.isInteger(exercise.exerciseId)) return session;
   const block: SetBlock = {
     id: ids.blockId,
     kind: "straight",

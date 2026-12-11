@@ -473,6 +473,7 @@ export type Database = {
           notes: string | null
           profile_id: string
           protein_g: number
+          recipe_id: number | null
           servings: number
           updated_at: string
         }
@@ -491,6 +492,7 @@ export type Database = {
           notes?: string | null
           profile_id: string
           protein_g: number
+          recipe_id?: number | null
           servings: number
           updated_at?: string
         }
@@ -508,6 +510,7 @@ export type Database = {
           notes?: string | null
           profile_id?: string
           protein_g?: number
+          recipe_id?: number | null
           servings?: number
           updated_at?: string
         }
@@ -524,6 +527,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meal_logs_recipe_id_fkey"
+            columns: ["recipe_id"]
+            isOneToOne: false
+            referencedRelation: "user_recipes"
             referencedColumns: ["id"]
           },
         ]
@@ -591,17 +601,20 @@ export type Database = {
           created_at: string
           profile_id: string
           supplement_id: number
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           profile_id: string
           supplement_id: number
+          updated_at?: string
         }
         Update: {
           created_at?: string
           profile_id?: string
           supplement_id?: number
+          updated_at?: string
         }
         Relationships: [
           {
@@ -629,6 +642,7 @@ export type Database = {
           fiber_g: number
           id: number
           ingredients: NonNullable<Json>
+          is_starter_template: boolean
           name: string
           portions: number
           profile_id: string
@@ -644,6 +658,7 @@ export type Database = {
           fiber_g: number
           id?: never
           ingredients: NonNullable<Json>
+          is_starter_template?: boolean
           name: string
           portions?: number
           profile_id: string
@@ -658,6 +673,7 @@ export type Database = {
           fiber_g?: number
           id?: never
           ingredients?: NonNullable<Json>
+          is_starter_template?: boolean
           name?: string
           portions?: number
           profile_id?: string
@@ -707,6 +723,7 @@ export type Database = {
           performed_on: string
           profile_id: string
           started_at: string | null
+          template_id: number | null
           title: string | null
           updated_at: string
         }
@@ -719,6 +736,7 @@ export type Database = {
           performed_on: string
           profile_id: string
           started_at?: string | null
+          template_id?: number | null
           title?: string | null
           updated_at?: string
         }
@@ -730,6 +748,7 @@ export type Database = {
           performed_on?: string
           profile_id?: string
           started_at?: string | null
+          template_id?: number | null
           title?: string | null
           updated_at?: string
         }
@@ -739,6 +758,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workout_logs_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workout_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -819,6 +845,51 @@ export type Database = {
           },
           {
             foreignKeyName: "workout_sets_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workout_templates: {
+        Row: {
+          created_at: string
+          days: Json
+          focus: string
+          id: number
+          is_starter_template: boolean
+          name: string
+          profile_id: string
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          days: Json
+          focus?: string
+          id?: never
+          is_starter_template?: boolean
+          name: string
+          profile_id: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          days?: Json
+          focus?: string
+          id?: never
+          is_starter_template?: boolean
+          name?: string
+          profile_id?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_templates_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"

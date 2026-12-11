@@ -1,10 +1,11 @@
+import { brand, documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 
 import { RegisterForm } from "@/components/auth/auth-form";
 
 export const metadata: Metadata = {
-  title: "Create account · IronMacro",
-  description: "Create an IronMacro account.",
+  title: documentTitle("Create account"),
+  description: `Create an ${brand.name} account.`,
 };
 
 export default function RegisterPage() {

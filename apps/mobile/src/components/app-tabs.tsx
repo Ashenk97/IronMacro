@@ -1,42 +1,33 @@
-import { NativeTabs } from 'expo-router/native-tabs';
+import { Tabs } from "expo-router/js-tabs";
 
-import { useAppTheme } from '@/lib/app-theme';
+import { AndroidShortcutRouter } from "@/components/shortcuts/shortcut-router";
+import { QuickLogProvider } from "@/components/shell/quick-log-sheet";
+import { RootTabBar } from "@/components/shell/root-tab-bar";
+import { brand } from "@ironmacro/config";
+
+const hidden = { href: null } as const;
 
 export default function AppTabs() {
-  const { colors } = useAppTheme();
-
   return (
-    <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.surface}
-      labelStyle={{ selected: { color: colors.text } }}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="workout">
-        <NativeTabs.Trigger.Label>Log</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="list.bullet" />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="search">
-        <NativeTabs.Trigger.Label>Search</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="magnifyingglass" />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="macros">
-        <NativeTabs.Trigger.Label>Macros</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="chart.pie.fill" />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="grocery">
-        <NativeTabs.Trigger.Label>Shop</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="cart" />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <QuickLogProvider>
+      <AndroidShortcutRouter />
+      <Tabs
+        tabBar={(props) => <RootTabBar {...props} />}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: brand.color.canvas },
+        }}
+      >
+        <Tabs.Screen name="index" options={{ title: "Command" }} />
+        <Tabs.Screen name="workout" options={{ title: "Train" }} />
+        <Tabs.Screen name="macros" options={{ title: "Fuel" }} />
+        <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+        <Tabs.Screen name="search" options={hidden} />
+        <Tabs.Screen name="grocery" options={hidden} />
+        <Tabs.Screen name="quick-log" options={hidden} />
+        <Tabs.Screen name="fuel" options={hidden} />
+        <Tabs.Screen name="auth/callback" options={hidden} />
+      </Tabs>
+    </QuickLogProvider>
   );
 }

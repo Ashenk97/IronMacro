@@ -60,7 +60,7 @@ export function QuickActionGestureHost({ children }: { children: ReactNode }) {
           style={[
             styles.longPressZone,
             {
-              bottom: Math.max(insets.bottom, 8) + BottomTabInset + 4,
+              bottom: Math.max(insets.bottom, 8) + BottomTabInset + 12,
             },
           ]}
           pointerEvents="box-only"

@@ -1,5 +1,6 @@
 "use client";
 
+import { brand } from "@ironmacro/config";
 import { useEffect, useMemo, useState } from "react";
 
 import { EmptyStateCard } from "@/components/empty-state";
@@ -92,7 +93,7 @@ export function RecipeBuilder() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10">
       <header className="flex flex-col gap-2">
-        <p className="text-meta text-muted-foreground">IronMacro</p>
+        <p className="text-meta text-muted-foreground">{brand.name}</p>
         <h1 className="text-page-title">Recipe builder</h1>
         <p className="max-w-2xl text-muted-foreground">
           Pick catalog foods, enter grams or milliliters, and the recipe totals the fractional

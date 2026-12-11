@@ -7,6 +7,7 @@ import { Suspense, type ReactNode } from "react";
 import { MicroTourListener } from "@/components/tour/micro-tour-listener";
 import { TourCard } from "@/components/tour/tour-card";
 import { markTourCompleted } from "@/lib/completed-tours";
+import { offerStarterTemplatesIfEmpty } from "@/lib/starter-import";
 import { CORE_DASHBOARD_TOUR, coreDashboardTour } from "@/lib/core-dashboard-tour";
 import { webMicroTours } from "@/lib/micro-tours";
 
@@ -35,7 +36,10 @@ export function TourProvider({ children }: { children: ReactNode }) {
 }
 
 function remember(tourName: string | null) {
-  if (tourName === CORE_DASHBOARD_TOUR) void markTourCompleted(WEB_CORE_TOUR);
+  if (tourName !== CORE_DASHBOARD_TOUR) return;
+  void markTourCompleted(WEB_CORE_TOUR).finally(() => {
+    void offerStarterTemplatesIfEmpty();
+  });
 }
 
 function finish(tourName: string | null) {

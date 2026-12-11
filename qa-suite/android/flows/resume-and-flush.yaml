@@ -1,0 +1,14 @@
+appId: com.ironmacro.app
+name: Resume after the radios return and wait for the SQLite flush
+tags:
+  - android
+  - workout
+  - sync
+---
+# Wifi and mobile data are back. Resuming mounts the workout screen, which flushes the local queue.
+- tapOn: "Resume workout"
+- extendedWaitUntil:
+    visible:
+      id: workout-sync-status
+      text: "^Synced$"
+    timeout: 25000

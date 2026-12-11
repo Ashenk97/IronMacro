@@ -1,3 +1,4 @@
+import { brand } from "@ironmacro/config";
 import { useEffect, useState, type ComponentProps } from "react";
 import {
   KeyboardAvoidingView,
@@ -81,7 +82,7 @@ export function AuthScreen() {
         >
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <ThemedText type="small" themeColor="textSecondary">
-              IronMacro
+              {brand.name}
             </ThemedText>
             <ThemedText type="subtitle">{title(activeMode)}</ThemedText>
             <ThemedText themeColor="textSecondary">{description(activeMode)}</ThemedText>
@@ -234,7 +235,7 @@ function description(mode: Mode): string {
   if (mode === "register") return "A profile is created when the account is confirmed.";
   if (mode === "reset") return "We will email a link that brings you back to this app.";
   if (mode === "update") return "This replaces the password on your account.";
-  return "Use the email and password on your IronMacro account.";
+  return `Use the email and password on your ${brand.name} account.`;
 }
 
 function submitLabel(mode: Mode): string {

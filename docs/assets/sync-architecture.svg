@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="260" viewBox="0 0 1000 260" role="img" aria-labelledby="syncTitle syncDesc">
+  <title id="syncTitle">Iron Macro sync architecture</title>
+  <desc id="syncDesc">Next.js and Expo Android exchange packets with Supabase Postgres and Realtime.</desc>
+  <style><![CDATA[
+    @keyframes packet-forward {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: -100; }
+    }
+    @keyframes packet-back {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: -100; }
+    }
+    @keyframes node-live {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .to-cloud { animation: packet-forward 1.1s linear infinite; }
+    .from-cloud { animation: packet-back 1.1s linear infinite; }
+    .node-live { animation: node-live 1.6s ease-in-out infinite; }
+  ]]></style>
+  <rect width="1000" height="260" fill="#000000"/>
+  <defs>
+    <pattern id="sync-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#18181B" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="260" fill="url(#sync-grid)"/>
+
+  <path d="M248 108H390" fill="none" stroke="#27272A" stroke-width="2"/>
+  <path d="M390 148H248" fill="none" stroke="#27272A" stroke-width="2"/>
+  <path class="to-cloud" d="M248 108H390" fill="none" stroke="#3B82F6" stroke-width="2" stroke-dasharray="8 12" stroke-linecap="butt"/>
+  <path class="from-cloud" d="M390 148H248" fill="none" stroke="#FAFAFA" stroke-width="2" stroke-dasharray="8 12" stroke-linecap="butt"/>
+
+  <path d="M610 108H752" fill="none" stroke="#27272A" stroke-width="2"/>
+  <path d="M752 148H610" fill="none" stroke="#27272A" stroke-width="2"/>
+  <path class="to-cloud" d="M752 108H610" fill="none" stroke="#3B82F6" stroke-width="2" stroke-dasharray="8 12" stroke-linecap="butt"/>
+  <path class="from-cloud" d="M610 148H752" fill="none" stroke="#FAFAFA" stroke-width="2" stroke-dasharray="8 12" stroke-linecap="butt"/>
+
+  <g font-family="Plus Jakarta Sans, sans-serif">
+    <rect x="28" y="58" width="220" height="144" fill="#0A0A0A" stroke="#27272A"/>
+    <text x="48" y="96" fill="#3B82F6" font-size="12" font-weight="700" letter-spacing="2.2">NEXT.JS</text>
+    <text x="48" y="126" fill="#FAFAFA" font-size="18" font-weight="700">Web / Desktop PWA</text>
+    <text x="48" y="158" fill="#A1A1AA" font-size="13" font-weight="500">IndexedDB</text>
+    <text x="48" y="178" fill="#A1A1AA" font-size="13" font-weight="500">Service Worker</text>
+
+    <rect x="390" y="42" width="220" height="176" fill="#0A0A0A" stroke="#27272A"/>
+    <circle class="node-live" cx="414" cy="78" r="4" fill="#3B82F6"/>
+    <text x="428" y="83" fill="#3B82F6" font-size="12" font-weight="700" letter-spacing="2.2">SUPABASE</text>
+    <text x="410" y="122" fill="#FAFAFA" font-size="18" font-weight="700">Postgres</text>
+    <text x="410" y="148" fill="#FAFAFA" font-size="18" font-weight="700">Realtime</text>
+    <text x="410" y="184" fill="#A1A1AA" font-size="13" font-weight="500">Last write wins</text>
+
+    <rect x="752" y="58" width="220" height="144" fill="#0A0A0A" stroke="#27272A"/>
+    <text x="772" y="96" fill="#3B82F6" font-size="12" font-weight="700" letter-spacing="2.2">EXPO</text>
+    <text x="772" y="126" fill="#FAFAFA" font-size="18" font-weight="700">Android</text>
+    <text x="772" y="158" fill="#A1A1AA" font-size="13" font-weight="500">SQLite</text>
+    <text x="772" y="178" fill="#A1A1AA" font-size="13" font-weight="500">Haptics</text>
+  </g>
+</svg>

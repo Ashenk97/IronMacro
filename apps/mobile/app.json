@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "IronMacro",
+    "name": "Iron Macro",
     "slug": "iron-macro",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -25,6 +25,51 @@
               "scheme": "ironmacro",
               "host": "auth",
               "pathPrefix": "/callback"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": false,
+          "data": [
+            {
+              "scheme": "ironmacro",
+              "host": "quick-log",
+              "pathPrefix": "/set"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": false,
+          "data": [
+            {
+              "scheme": "ironmacro",
+              "host": "fuel",
+              "pathPrefix": "/barcode"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": false,
+          "data": [
+            {
+              "scheme": "ironmacro",
+              "host": "fuel",
+              "pathPrefix": "/supplements"
             }
           ],
           "category": [
@@ -65,9 +110,86 @@
       ],
       "expo-sqlite",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Iron Macro to scan food barcodes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-system-ui",
         {
           "backgroundColor": "#000000"
+        }
+      ],
+      "expo-sharing",
+      "expo-notifications",
+      [
+        "./plugins/android-shortcuts",
+        {
+          "shortcuts": [
+            {
+              "id": "log-workout-set",
+              "shortLabel": "Log Workout Set",
+              "url": "ironmacro://quick-log/set"
+            },
+            {
+              "id": "scan-food-barcode",
+              "shortLabel": "Scan Food Barcode",
+              "url": "ironmacro://fuel/barcode"
+            },
+            {
+              "id": "daily-supplements",
+              "shortLabel": "Daily Supplements",
+              "url": "ironmacro://fuel/supplements"
+            }
+          ]
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.ironmacro.app",
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "MacrosWidget",
+              "displayName": "Remaining macros",
+              "description": "Protein and calories left today.",
+              "ios": {
+                "supportedFamilies": ["systemSmall"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "./src/widgets/MacrosWidget"
+              },
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "none",
+                "initialLayout": "./src/widgets/MacrosWidget"
+              }
+            },
+            {
+              "name": "StackWidget",
+              "displayName": "Stack and split",
+              "description": "Supplement checks and the next training day.",
+              "ios": {
+                "supportedFamilies": ["systemMedium"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "./src/widgets/StackWidget"
+              },
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "none",
+                "initialLayout": "./src/widgets/StackWidget"
+              }
+            }
+          ]
         }
       ]
     ],

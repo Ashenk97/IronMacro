@@ -4,10 +4,11 @@
  */
 
 import {
+  attributedRegionWeights,
   muscleHeatWindow,
   TRACKED_MUSCLES,
-  trackedRegionsFor,
   type HeatmapSet,
+  type MuscleContribution,
   type TrackedMuscleId,
 } from "./muscle-heat.ts";
 
@@ -69,6 +70,9 @@ export interface LandmarkSetSample {
   setKind: string;
   /** Target muscles from master_exercises.primary_muscles. */
   muscles: readonly string[];
+  /** Custom-exercise percentages. When set, each muscle receives that fraction of the set. */
+  contributions?: readonly MuscleContribution[];
+  exerciseId?: number;
 }
 
 /**
@@ -223,7 +227,13 @@ export function toLandmarkSets(sets: readonly HeatmapSet[]): LandmarkSetSample[]
     performedOn: set.performedOn,
     setKind: set.setKind,
     muscles: set.muscles,
+    contributions: set.contributions,
+    exerciseId: set.exerciseId,
   }));
+}
+
+function round2(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 function countWorkingSets(
@@ -240,8 +250,8 @@ function countWorkingSets(
     if (!performedOn) continue;
     const date = formatISODate(performedOn);
     if (date < start || date > end) continue;
-    for (const region of trackedRegionsFor(set.muscles)) {
-      totals.set(region, (totals.get(region) ?? 0) + 1);
+    for (const [region, fraction] of attributedRegionWeights(set)) {
+      totals.set(region, round2((totals.get(region) ?? 0) + fraction));
     }
   }
   return totals;

@@ -2,6 +2,7 @@ import * as SQLite from "expo-sqlite";
 
 import type { SqlExecutor, SqlValue } from "@/lib/workout-sync/store.ts";
 
+import { tuneSqliteConnection } from "../sqlite-init.ts";
 import { openCatalogStore, type CatalogStore } from "./store.ts";
 
 let opening: Promise<CatalogStore> | null = null;
@@ -13,11 +14,7 @@ export function openSqliteCatalogStore(): Promise<CatalogStore> {
 
 async function openDatabase(): Promise<CatalogStore> {
   const database = await SQLite.openDatabaseAsync("ironmacro-catalog.db");
-  try {
-    await database.execAsync("pragma journal_mode = wal;");
-  } catch {
-    // Web SQLite does not accept WAL. The default journal still persists the catalog.
-  }
+  await tuneSqliteConnection(database);
   return openCatalogStore(createExecutor(database));
 }
 

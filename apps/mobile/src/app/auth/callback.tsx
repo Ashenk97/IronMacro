@@ -1,5 +1,8 @@
 import { OAuthCallback } from "@/components/auth/oauth-callback";
+import { withScreenBoundary } from "@/components/screen-boundary";
 
-export default function AuthCallbackRoute() {
+function AuthCallbackRoute() {
   return <OAuthCallback />;
 }
+
+export default withScreenBoundary(AuthCallbackRoute);

@@ -1,0 +1,425 @@
+# Linux and Android only. Every job uses ubuntu-latest.
+# The Android job boots an API 34 x86_64 emulator on that runner.
+# There is no macOS, Windows, or iOS job.
+
+name: QA regression
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - "README.md"
+      - "docs/badges/**"
+
+concurrency:
+  group: qa-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-rls-tests:
+    name: unit-and-rls-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ALLURE_RESULTS_DIR: ${{ github.workspace }}/qa-suite/allure-results
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Require a Linux runner
+        run: test "$(uname -s)" = "Linux"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Vitest unit and RLS suites
+        run: |
+          set -uo pipefail
+          mkdir -p qa-results/parts
+          status=0
+          VITEST_JSON_OUTPUT="$GITHUB_WORKSPACE/qa-results/parts/vitest-db.json" \
+            pnpm --filter @ironmacro/db test || status=1
+          if [ ! -f "$GITHUB_WORKSPACE/qa-results/parts/vitest-db.json" ]; then
+            VITEST_JSON_OUTPUT="$GITHUB_WORKSPACE/qa-results/parts/vitest-db.json" \
+              pnpm --filter @ironmacro/db exec vitest run || status=1
+          fi
+          VITEST_JSON_OUTPUT="$GITHUB_WORKSPACE/qa-results/parts/vitest-web.json" \
+            pnpm --filter @ironmacro/web test || status=1
+          if [ ! -f "$GITHUB_WORKSPACE/qa-results/parts/vitest-web.json" ]; then
+            VITEST_JSON_OUTPUT="$GITHUB_WORKSPACE/qa-results/parts/vitest-web.json" \
+              pnpm --filter @ironmacro/web exec vitest run || status=1
+          fi
+          # Live RLS cases skip when SUPABASE_URL is not reachable. The JWT case still runs.
+          VITEST_JSON_OUTPUT="$GITHUB_WORKSPACE/qa-results/parts/vitest-rls.json" \
+            pnpm test:rls || status=1
+          VITEST_JSON_OUTPUT="$GITHUB_WORKSPACE/qa-results/parts/vitest-qa.json" \
+            pnpm --filter @ironmacro/qa-suite test || status=1
+          exit "$status"
+
+      - name: Upload Vitest JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-vitest
+          path: qa-results/parts/vitest-*.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Vitest Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-vitest
+          path: qa-suite/allure-results
+          if-no-files-found: warn
+          retention-days: 14
+
+  web-and-pwa-e2e:
+    name: web-and-pwa-e2e (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Require a Linux runner
+        run: test "$(uname -s)" = "Linux"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-linux-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Chromium
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Playwright shard
+        working-directory: apps/web
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/qa-results/playwright-web-${{ matrix.shard }}.json
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/qa-results"
+          pnpm exec playwright test --shard=${{ matrix.shard }}/4 --workers=1
+
+      - name: QA suite web and desktop PWA
+        if: ${{ !cancelled() && matrix.shard == 1 }}
+        working-directory: qa-suite
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ github.workspace }}/qa-results/playwright-qa.json
+        run: pnpm exec playwright test --config web-pwa/playwright.config.ts --workers=4
+
+      - name: Collect Playwright Allure results
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p allure-playwright
+          if [ -d apps/web/allure-results ]; then
+            cp -a apps/web/allure-results/. allure-playwright/
+          fi
+          if [ -d qa-suite/allure-results ]; then
+            find qa-suite/allure-results -type f -print0 | while IFS= read -r -d '' file; do
+              dest="allure-playwright/$(basename "$file")"
+              if [ ! -e "$dest" ]; then
+                cp "$file" "$dest"
+              fi
+            done
+          fi
+
+      - name: Upload Playwright JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-playwright-${{ matrix.shard }}
+          path: qa-results/playwright-*.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Playwright Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-playwright-${{ matrix.shard }}
+          path: allure-playwright
+          if-no-files-found: warn
+          retention-days: 14
+
+  android-e2e:
+    name: android-e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      EXPO_NO_TELEMETRY: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Require a Linux runner
+        run: test "$(uname -s)" = "Linux"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Maestro
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Free disk space for the API 34 image
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost || true
+          sudo apt-get clean
+
+      - name: API 34 x86_64 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 4096M
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene -camera-front none
+          script: |
+            set -euo pipefail
+            cd "$GITHUB_WORKSPACE"
+            export PATH="$HOME/.maestro/bin:$PATH"
+            command -v maestro
+            command -v adb
+            pnpm --filter @ironmacro/mobile exec expo prebuild --platform android --no-install
+            python3 - << 'PY'
+            from pathlib import Path
+            path = Path("apps/mobile/android/app/build.gradle")
+            text = path.read_text()
+            updated = text.replace('debuggableVariants = ["debug"]', "debuggableVariants = []")
+            updated = updated.replace("debuggableVariants = ['debug']", "debuggableVariants = []")
+            if updated == text:
+                print("debuggableVariants was not found; the debug APK may still expect Metro.")
+            else:
+                path.write_text(updated)
+                print("Embedded the JS bundle in the debug APK.")
+            PY
+            chmod +x apps/mobile/android/gradlew
+            (cd apps/mobile/android && ./gradlew :app:assembleDebug --stacktrace)
+            adb wait-for-device
+            apk="$(find apps/mobile/android/app/build/outputs/apk/debug -name '*.apk' | head -n 1)"
+            test -n "$apk"
+            adb install -r "$apk"
+            pnpm --filter @ironmacro/qa-suite test:android
+
+      - name: Upload Maestro results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-maestro
+          path: qa-suite/allure-results/*-result.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Android Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-android
+          path: qa-suite/allure-results
+          if-no-files-found: warn
+          retention-days: 14
+
+  sync-verification-docs:
+    name: sync-verification-docs
+    needs: [unit-and-rls-tests, web-and-pwa-e2e, android-e2e]
+    if: ${{ always() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Require a Linux runner
+        run: test "$(uname -s)" = "Linux"
+
+      - name: Download verification reports
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: verification-*
+          path: qa-results
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Combine shard reports
+        run: node scripts/collect-qa-results.mjs
+
+      - name: Refresh README badges
+        run: pnpm docs:sync-qa
+
+      - name: Commit verification docs
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- README.md docs/badges
+          if git diff --cached --quiet; then
+            echo "Verification docs already match these reports."
+            exit 0
+          fi
+          git commit -m "docs: refresh QA verification badges [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+  allure-report:
+    name: Allure report
+    needs: [unit-and-rls-tests, web-and-pwa-e2e, android-e2e]
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Require a Linux runner
+        run: test "$(uname -s)" = "Linux"
+
+      - name: Download Allure results
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-*
+          path: allure-incoming
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Allure
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/allure.tgz" \
+            https://github.com/allure-framework/allure2/releases/download/2.32.0/allure-2.32.0.tgz
+          tar -xzf "$RUNNER_TEMP/allure.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/allure-2.32.0/bin" >> "$GITHUB_PATH"
+
+      - name: Merge results and restore trend history
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p allure-results
+          if [ -d allure-incoming ]; then
+            while IFS= read -r -d '' file; do
+              dest="allure-results/$(basename "$file")"
+              if [ ! -e "$dest" ]; then
+                cp "$file" "$dest"
+              fi
+            done < <(find allure-incoming -type f ! -path '*/history/*' -print0)
+          fi
+          mkdir -p allure-results/history
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git clone --depth=1 --branch gh-pages \
+              "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+              "$RUNNER_TEMP/allure-history"
+            if [ -d "$RUNNER_TEMP/allure-history/history" ]; then
+              cp -a "$RUNNER_TEMP/allure-history/history/." allure-results/history/
+            fi
+          fi
+          cat > allure-results/executor.json << EOF
+          {
+            "name": "GitHub Actions",
+            "type": "github",
+            "buildName": "${GITHUB_WORKFLOW} #${GITHUB_RUN_NUMBER}",
+            "buildUrl": "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}",
+            "reportUrl": "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_EVENT_REPOSITORY_NAME}/"
+          }
+          EOF
+          cat > allure-results/environment.properties << EOF
+          os=Linux
+          playwright.shards=4
+          android.image=API 34 google_apis x86_64
+          EOF
+
+      - name: Generate the static report
+        run: |
+          set -euo pipefail
+          allure generate allure-results --clean -o allure-report
+          touch allure-report/.nojekyll
+
+      - name: Upload the HTML report
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish the report to GitHub Pages
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: allure-report
+          force_orphan: true
+          enable_jekyll: false

@@ -1,20 +1,23 @@
 import { TourTarget } from "@wrack/react-native-tour-guide";
 
+import { withScreenBoundary } from "@/components/screen-boundary";
 import { ScreenHeading } from "@/components/tour/screen-heading";
 import { FlashList } from "@shopify/flash-list";
 import { EMPTY_CATALOG_FILTERS, type CatalogFilterSelection } from "@ironmacro/db";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyStateCard } from "@/components/empty-state";
 import { DataListSkeleton } from "@/components/skeleton";
 import { CatalogRow } from "@/components/search/catalog-row";
+import { FoodBarcodeFlow } from "@/components/search/food-barcode-flow";
 import { SearchFilters } from "@/components/search/filter-pills";
 import { CustomRecipeList } from "@/components/recipes/custom-recipe-list";
 import { ThemedText } from "@/components/themed-text";
 import { BottomTabInset, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { lightImpact } from "@/lib/haptics";
 import { mergeCatalogHits, refreshCatalogCache, searchCatalog, searchFilteredCatalog } from "@/lib/catalog-cache/service";
 import { CATALOG_CACHE_LIMIT, type CatalogHit, type CatalogScope } from "@/lib/catalog-cache/types";
 
@@ -24,7 +27,7 @@ const SCOPES: { id: CatalogScope; label: string }[] = [
   { id: "ingredient", label: "Ingredients" },
 ];
 
-export default function MasterSearchScreen() {
+function MasterSearchScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
@@ -34,6 +37,7 @@ export default function MasterSearchScreen() {
   const [ready, setReady] = useState(false);
   const [refreshing, setRefreshing] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
   const generation = useRef(0);
   const queryRef = useRef(query);
   const scopeRef = useRef(scope);
@@ -41,8 +45,7 @@ export default function MasterSearchScreen() {
   queryRef.current = query;
   scopeRef.current = scope;
   filtersRef.current = filters;
-  const tabInset = Platform.OS === "web" ? Spacing.three : BottomTabInset;
-  const tabBarOffset = Platform.OS === "web" ? 86 : 0;
+  const tabInset = BottomTabInset;
 
   const publish = useCallback((token: number, rows: CatalogHit[]) => {
     if (token === generation.current) setHits(rows);
@@ -122,7 +125,7 @@ export default function MasterSearchScreen() {
     <View
       style={[
         styles.screen,
-        { backgroundColor: theme.background, paddingTop: insets.top + tabBarOffset },
+        { backgroundColor: theme.background, paddingTop: insets.top },
       ]}>
       <View style={styles.header}>
         <ScreenHeading>
@@ -133,19 +136,33 @@ export default function MasterSearchScreen() {
         </ScreenHeading>
       </View>
 
-      <TourTarget id="search-bar" style={styles.searchFrame}>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search exercises and ingredients"
-          accessibilityLabel="Search exercises and ingredients"
-          placeholderTextColor={theme.textSecondary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-          style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement }]}
-        />
-      </TourTarget>
+      <View style={styles.searchRow}>
+        <TourTarget id="search-bar" style={styles.searchFrame}>
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search exercises and ingredients"
+            accessibilityLabel="Search exercises and ingredients"
+            placeholderTextColor={theme.textSecondary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+            style={[styles.search, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+          />
+        </TourTarget>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Scan a food barcode"
+          onPress={() => {
+            lightImpact();
+            setScanning(true);
+          }}
+          style={[styles.scan, { backgroundColor: theme.backgroundElement }]}
+        >
+          <ThemedText type="small">Scan</ThemedText>
+        </Pressable>
+      </View>
+      <FoodBarcodeFlow open={scanning} onClose={() => setScanning(false)} />
 
       <View style={styles.scopes}>
         {SCOPES.map((item) => {
@@ -237,10 +254,22 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.two,
     gap: Spacing.one,
   },
-  searchFrame: {
+  searchRow: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: Spacing.two,
     marginHorizontal: Spacing.three,
     marginBottom: Spacing.two,
+  },
+  searchFrame: {
+    flex: 1,
     borderRadius: Spacing.three,
+  },
+  scan: {
+    borderRadius: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    alignItems: "center",
+    justifyContent: "center",
   },
   search: {
     borderRadius: Spacing.three,
@@ -272,3 +301,5 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
   },
 });
+
+export default withScreenBoundary(MasterSearchScreen);

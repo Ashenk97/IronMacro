@@ -1,3 +1,4 @@
+import { brand, documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -5,8 +6,8 @@ import { LoginForm } from "@/components/auth/auth-form";
 import { safeNextPath } from "@/lib/auth-redirect";
 
 export const metadata: Metadata = {
-  title: "Sign in · IronMacro",
-  description: "Sign in to IronMacro.",
+  title: documentTitle("Sign in"),
+  description: `Sign in to ${brand.name}.`,
 };
 
 export default function LoginPage({

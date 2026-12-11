@@ -1,5 +1,6 @@
 "use client";
 
+import { brand } from "@ironmacro/config";
 import {
   DEFAULT_DASHBOARD_LAYOUT,
   parseDashboardLayout,
@@ -8,8 +9,10 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { BentoGrid } from "@/components/dashboard/bento-grid";
+import { WeeklyCheckIn } from "@/components/dashboard/weekly-check-in";
 import { DashboardTrainingProvider } from "@/components/dashboard/dashboard-training-context";
 import { TimeHorizonScrubber } from "@/components/dashboard/time-horizon-scrubber";
+import { CustomExerciseCreator } from "@/components/custom-exercise-creator";
 import { ShortcutSheet } from "@/components/shortcut-sheet";
 import { CoreDashboardTour } from "@/components/tour/core-dashboard-tour";
 import { loadDashboardLayout, saveDashboardLayout } from "@/lib/dashboard-layout-store";
@@ -61,7 +64,7 @@ export function DashboardShell({
     <div className="flex flex-col gap-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex max-w-xl flex-col gap-3">
-          <p className="text-meta text-muted-foreground">IronMacro</p>
+          <p className="text-meta text-muted-foreground">{brand.name}</p>
           <h1 className="text-page-title">Dashboard</h1>
           <p className="text-muted-foreground">
             {notice ??
@@ -71,22 +74,26 @@ export function DashboardShell({
           </p>
           {saveNotice ? <p className="text-sm text-muted-foreground">{saveNotice}</p> : null}
         </div>
-        <button
-          type="button"
-          aria-pressed={editing}
-          onClick={() => setEditing((current) => !current)}
-          className={cn(
-            "self-start rounded-full border px-4 py-2 font-mono text-[11px] tracking-[0.14em] uppercase transition-colors",
-            editing
-              ? "border-accent bg-accent/10 text-accent"
-              : "border-zinc-800 text-zinc-400 hover:text-zinc-200",
-          )}
-        >
-          {editing ? "Done" : "Customize grid"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <CustomExerciseCreator />
+          <button
+            type="button"
+            aria-pressed={editing}
+            onClick={() => setEditing((current) => !current)}
+            className={cn(
+              "self-start rounded-full border px-4 py-2 font-mono text-[11px] tracking-[0.14em] uppercase transition-colors",
+              editing
+                ? "border-accent bg-accent/10 text-accent"
+                : "border-zinc-800 text-zinc-400 hover:text-zinc-200",
+            )}
+          >
+            {editing ? "Done" : "Customize grid"}
+          </button>
+        </div>
       </header>
 
       <ShortcutSheet />
+      <WeeklyCheckIn />
       <DashboardTrainingProvider>
         <div className="flex flex-col gap-5">
           <TimeHorizonScrubber />

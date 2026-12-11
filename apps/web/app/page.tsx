@@ -1,15 +1,17 @@
+import { documentTitle } from "@ironmacro/config";
 import { isSupabaseConfigured } from "@ironmacro/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { ModuleErrorBoundary } from "@/components/module-error-boundary";
 import { TutorialsGuides } from "@/components/tour/tutorials-guides";
 import { PhysiqueMetricsCard } from "@/components/physique-metrics-card";
 import { PressScale } from "@/components/press-scale";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = {
-  title: "Dashboard · IronMacro",
+  title: documentTitle("Dashboard"),
   description: "Daily macros, meal prep, and training in one view.",
 };
 
@@ -26,7 +28,9 @@ export default function Home() {
       <TutorialsGuides />
 
       <section className="flex flex-col gap-5">
-        <PhysiqueMetricsCard />
+        <ModuleErrorBoundary resetKey="physique">
+          <PhysiqueMetricsCard />
+        </ModuleErrorBoundary>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <QuickLink href="/macros" label="Daily macros" description="Full macro dashboard and meal checks." />

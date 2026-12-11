@@ -1,0 +1,28 @@
+# Iron Macro
+
+The product name is **Iron Macro**. Read it from `@ironmacro/config` (`brand.name`). Use that string in metadata, PWA manifests, visible headers, and Android display config (`expo.name`, permission prompts).
+
+Keep technical identifiers as they are: npm scope `@ironmacro/*`, URL scheme `ironmacro`, Android package `com.ironmacro.app`, and the `IronMacroClient` type. Do not invent a second display name.
+
+## Tracking
+
+Fitness and nutrition stay 100% manual and deterministic. Users enter sets, meals, supplements, and body metrics themselves. Do not add an external LLM or AI SDK (`openai`, Anthropic, Gemini, Groq, Mistral, or similar). Do not add wearable or health-platform integrations (HealthKit, Google Fit, Garmin, or wrappers around them). Do not infer calories, recovery, or workouts from a device, a model, or a third-party health API.
+
+## OLED
+
+Dark surfaces use the tokens in `brand.color`:
+
+- Canvas `#000000`
+- Elevated bento surface `#0A0A0A`
+- 1px hairlines `#1A1A1A` or `#27272A`
+- No drop shadows in dark mode. Elevation is the hairline only.
+- Electric blue `#3B82F6` is the only accent. Use it for active states, PR badges, and primary CTAs. Do not use it for body text, charts, or resting borders.
+
+## Type
+
+- UI labels and headings: Plus Jakarta Sans
+- Every number, timer, weight, and macro readout: JetBrains Mono with `tabular-nums`
+
+## Logo
+
+Use `brand.logo.monogram` and `brand.logo.wordmark`. The mark is two interlocking 1.5px barbell-plate hexagons. Do not replace it with a wordmark from another product or a generated image.

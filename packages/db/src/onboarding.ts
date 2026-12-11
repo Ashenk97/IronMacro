@@ -6,7 +6,8 @@ export const ONBOARDING_GOALS = [
   { id: "bulk", label: "Bulk", detail: "10% above maintenance" },
 ] as const;
 
-const CALORIE_FACTOR = { cut: 0.8, maintain: 1, bulk: 1.1 } as const;
+/** Intake as a fraction of maintenance. Cut 20% under, bulk 10% over. */
+export const ONBOARDING_CALORIE_FACTOR = { cut: 0.8, maintain: 1, bulk: 1.1 } as const;
 const PROTEIN_G_PER_KG_LEAN = { cut: 2.6, maintain: 2.2, bulk: 2 } as const;
 const FAT_G_PER_KG = { cut: 0.8, maintain: 0.9, bulk: 1 } as const;
 
@@ -55,7 +56,7 @@ export function maintenanceCalories(bmr: number): number {
 export function planOnboarding(input: OnboardingInput): OnboardingPlan {
   const bmr = mifflinStJeorBmr(input);
   const maintenance = Math.round(maintenanceCalories(bmr));
-  const targetCalories = Math.round(maintenance * CALORIE_FACTOR[input.goal]);
+  const targetCalories = Math.round(maintenance * ONBOARDING_CALORIE_FACTOR[input.goal]);
   const leanKg = input.weightKg * (1 - input.bodyFatPercent / 100);
   const protein = Math.round(leanKg * PROTEIN_G_PER_KG_LEAN[input.goal]);
   const fat = Math.round(input.weightKg * FAT_G_PER_KG[input.goal]);

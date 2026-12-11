@@ -17,7 +17,7 @@ import {
 
 const REST_FILL = "#d6d3d1";
 
-export function MuscleHeatmap() {
+export function MuscleHeatmap({ revision = 0 }: { revision?: number }) {
   const [heat, setHeat] = useState<WeeklyMuscleHeat | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export function MuscleHeatmap() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [revision]);
 
   const active = heat && selected ? regionHeat(heat, selected) : null;
 

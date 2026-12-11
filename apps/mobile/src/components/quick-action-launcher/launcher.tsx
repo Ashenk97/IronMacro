@@ -20,6 +20,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SymbolView } from "expo-symbols";
 
+import { FoodBarcodeFlow } from "@/components/search/food-barcode-flow";
 import { Typography } from "@/components/typography";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
@@ -54,6 +55,7 @@ export const QuickActionLauncher = forwardRef<QuickActionLauncherHandle>(functio
   const [foods, setFoods] = useState<FoodChoice[]>([]);
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
 
   const snapPoints = useMemo(() => ["72%"], []);
 
@@ -285,6 +287,7 @@ export const QuickActionLauncher = forwardRef<QuickActionLauncherHandle>(functio
   );
 
   return (
+    <>
     <BottomSheet
       ref={sheetRef}
       index={-1}
@@ -294,6 +297,7 @@ export const QuickActionLauncher = forwardRef<QuickActionLauncherHandle>(functio
       backdropComponent={renderBackdrop}
       onChange={(index) => {
         setOpen(index >= 0);
+        if (index < 0) setScanning(false);
       }}
       backgroundStyle={{ backgroundColor: "#000000", borderColor: "#27272A", borderWidth: 1 }}
       handleIndicatorStyle={{ backgroundColor: "#3F3F46", width: 42 }}
@@ -319,6 +323,19 @@ export const QuickActionLauncher = forwardRef<QuickActionLauncherHandle>(functio
             },
           ]}
         />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Scan a food barcode"
+          onPress={() => {
+            lightImpact();
+            setScanning(true);
+          }}
+          style={styles.scan}
+        >
+          <Typography variant="label" style={styles.scanLabel}>
+            Scan barcode
+          </Typography>
+        </Pressable>
       </View>
 
       <BottomSheetScrollView
@@ -342,6 +359,8 @@ export const QuickActionLauncher = forwardRef<QuickActionLauncherHandle>(functio
         )}
       </BottomSheetScrollView>
     </BottomSheet>
+    <FoodBarcodeFlow open={scanning} onClose={() => setScanning(false)} />
+    </>
   );
 });
 
@@ -410,6 +429,14 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: Spacing.three,
     fontSize: 15,
+  },
+  scan: {
+    alignSelf: "flex-start",
+  },
+  scanLabel: {
+    color: "#FFFFFF",
+    letterSpacing: 1.1,
+    textTransform: "uppercase",
   },
   list: {
     paddingHorizontal: Spacing.three,

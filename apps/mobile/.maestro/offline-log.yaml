@@ -1,0 +1,27 @@
+appId: com.ironmacro.app
+name: Log a set in airplane mode
+tags:
+  - workout
+  - offline
+env:
+  EXERCISE_QUERY: Bench
+  EXERCISE_NAME: Bench Press
+---
+# Requires a signed-in development build (Expo Go has no native network control).
+# Android: Maestro toggles airplane mode. The exercise name is a regex, so "Bench Press"
+# matches "Barbell Bench Press" once the catalog has been cached.
+- launchApp:
+    clearState: false
+- setAirplaneMode: disabled
+- tapOn: Log
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 30000
+- setAirplaneMode: enabled
+- runFlow: subflows/add-working-set.yaml
+- extendedWaitUntil:
+    visible:
+      id: workout-sync-status
+    timeout: 10000
+- assertVisible: "Saved on this device\\..*back online\\."
+- assertVisible: "60"

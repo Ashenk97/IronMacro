@@ -1,10 +1,11 @@
+import { documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AnalyticsDashboard } from "@/components/analytics-dashboard";
 
 export const metadata: Metadata = {
-  title: "Training volume · IronMacro",
+  title: documentTitle("Training volume"),
   description: "12-week training volume by muscle group, a 7-day muscle heatmap, and a rolling average for progressive overload.",
 };
 

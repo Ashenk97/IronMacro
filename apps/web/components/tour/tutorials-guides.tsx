@@ -1,10 +1,19 @@
 "use client";
 
-import { hasCompletedTour, MICRO_TOURS, type MicroTourId } from "@ironmacro/db";
+import {
+  formatStarterStatus,
+  hasCompletedTour,
+  MICRO_TOURS,
+  useStarterTemplates,
+  visibleStarterCounts,
+  type MicroTourId,
+  type StarterTemplateCounts,
+} from "@ironmacro/db";
 import { useEffect, useState } from "react";
 
 import { useLaunchMicroTour } from "@/components/tour/tour-help-button";
 import { loadCompletedTours, resetMicroTours, subscribeCompletedTours } from "@/lib/completed-tours";
+import { loadStarterActivity } from "@/lib/starter-import";
 
 export function TutorialsGuides() {
   const launch = useLaunchMicroTour();
@@ -12,6 +21,17 @@ export function TutorialsGuides() {
   const [signedIn, setSignedIn] = useState(false);
   const [available, setAvailable] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [remoteCounts, setRemoteCounts] = useState<StarterTemplateCounts>({ templatesCount: 0, recipesCount: 0 });
+  const split = useStarterTemplates((state) => state.split);
+  const batch = useStarterTemplates((state) => state.batch);
+  const purgePending = useStarterTemplates((state) => state.purgePending);
+  const counts = visibleStarterCounts(
+    remoteCounts,
+    { split: split != null, recipe: batch != null },
+    purgePending,
+  );
+  const status = formatStarterStatus(counts);
+  const clean = counts.templatesCount + counts.recipesCount === 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -29,6 +49,22 @@ export function TutorialsGuides() {
       unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadStarterActivity().then((activity) => {
+      if (cancelled) return;
+      if (activity.purgePending) {
+        if (!useStarterTemplates.getState().purgePending) useStarterTemplates.setState({ purgePending: true });
+        setRemoteCounts({ templatesCount: 0, recipesCount: 0 });
+        return;
+      }
+      setRemoteCounts(activity.counts);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [split, batch, purgePending]);
 
   async function resetAll() {
     setResetting(true);
@@ -51,6 +87,28 @@ export function TutorialsGuides() {
             : signedIn
               ? "Completion can’t be read from this profile yet."
               : "Sign in to keep completion on your profile. Replay still opens the guide."}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => useStarterTemplates.getState().openOffer()}
+          className="font-mono text-[11px] tracking-[0.18em] text-zinc-300 uppercase hover:text-white"
+        >
+          LOAD STARTER TEMPLATES
+        </button>
+        <button
+          type="button"
+          disabled={clean}
+          onClick={() => useStarterTemplates.getState().openCleanSlate()}
+          className="border border-zinc-800 px-3 py-2 font-mono text-[11px] tracking-[0.18em] text-zinc-300 uppercase hover:border-zinc-600 disabled:pointer-events-none disabled:opacity-40"
+        >
+          CLEAN SLATE
+        </button>
+        <p
+          className={`font-mono text-[11px] tracking-[0.16em] tabular-nums uppercase ${clean ? "text-zinc-600" : "text-zinc-300"}`}
+        >
+          {status}
         </p>
       </div>
       <ul className="flex flex-col gap-3">

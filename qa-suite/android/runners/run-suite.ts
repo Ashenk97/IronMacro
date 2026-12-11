@@ -1,0 +1,267 @@
+import { spawn } from "node:child_process";
+import { readFile, writeFile } from "node:fs/promises";
+import { createConnection } from "node:net";
+import { homedir, tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { upcPng } from "./barcode-image.ts";
+import {
+  ANDROID_PACKAGE,
+  BARCODE_UPC,
+  DELETE_CANCEL_RATIO,
+  DELETE_COMMIT_RATIO,
+  DUPLICATE_RATIO,
+  alarmDelaySeconds,
+  boundsFor,
+  clearCatalogWalCommand,
+  countQueryResult,
+  emulatorConsolePort,
+  forceStopCommand,
+  grantCommand,
+  homeCommand,
+  horizontalSwipe,
+  maestroArgs,
+  radioCommands,
+  restAlertScheduled,
+  seedBarcodeCommand,
+  swipeCommand,
+  unsyncedSetsCommand,
+  virtualSceneCommand,
+  type Bounds,
+} from "./commands.ts";
+import { logcatCommand } from "./logcat.ts";
+import { writeAndroidResult } from "./allure-result.ts";
+
+const androidRoot = fileURLToPath(new URL("..", import.meta.url));
+const resultsDir = fileURLToPath(new URL("../../allure-results", import.meta.url));
+
+interface CommandResult {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+export async function runAndroidSuite(options: { serial?: string } = {}): Promise<void> {
+  const serial = options.serial ?? (await detectSerial());
+  const testRunId = `qa_android_${Date.now()}`;
+  const failures: string[] = [];
+
+  await runScenario(serial, testRunId, "gym-dead-zone", "flows/start-superset.yaml", async () => {
+    try {
+      await radios(serial, "enable");
+      await maestro(serial, "flows/start-superset.yaml");
+      await radios(serial, "disable");
+      await maestro(serial, "flows/log-superset-sets.yaml");
+      await adb(serial, forceStopCommand());
+      await maestro(serial, "flows/assert-recovery.yaml");
+      await radios(serial, "enable");
+      await maestro(serial, "flows/resume-and-flush.yaml");
+      const pending = await adb(serial, unsyncedSetsCommand());
+      const count = countQueryResult(`${pending.stdout}\n${pending.stderr}`);
+      if (pending.code !== 0 || count == null) {
+        throw new Error(`Could not read the workout SQLite queue.\n${pending.stdout}\n${pending.stderr}`);
+      }
+      if (count !== 0) throw new Error(`Background flush left ${count} unsynced sets in ironmacro-workouts.db.`);
+    } finally {
+      await radios(serial, "enable");
+    }
+  }).catch((error: unknown) => failures.push(messageOf(error)));
+
+  await runScenario(serial, testRunId, "gesture-thresholds", "flows/prepare-set-row.yaml", async () => {
+    await maestro(serial, "flows/prepare-set-row.yaml");
+    await swipeSetRow(serial, "left", DELETE_CANCEL_RATIO);
+    await maestro(serial, "flows/assert-row-kept.yaml");
+    await swipeSetRow(serial, "left", DELETE_COMMIT_RATIO);
+    await maestro(serial, "flows/assert-row-deleted.yaml");
+    await maestro(serial, "flows/prepare-set-row.yaml");
+    await swipeSetRow(serial, "right", DUPLICATE_RATIO);
+    await maestro(serial, "flows/assert-row-duplicated.yaml");
+  }).catch((error: unknown) => failures.push(messageOf(error)));
+
+  await runScenario(serial, testRunId, "barcode-and-rest-alert", "flows/scan-barcode.yaml", async () => {
+    await adb(serial, grantCommand("android.permission.CAMERA"));
+    await adb(serial, grantCommand("android.permission.POST_NOTIFICATIONS"));
+    await maestro(serial, "flows/open-search.yaml");
+    await adb(serial, forceStopCommand());
+    await adb(serial, clearCatalogWalCommand());
+    const seeded = await adb(serial, seedBarcodeCommand());
+    if (seeded.code !== 0) {
+      throw new Error(`Could not seed ${BARCODE_UPC} into the catalog database.\n${seeded.stderr}`);
+    }
+    await injectBarcode(serial);
+    await maestro(serial, "flows/scan-barcode.yaml");
+    await maestro(serial, "flows/start-rest.yaml");
+    await adb(serial, homeCommand());
+    const notifications = await adb(serial, ["shell", "dumpsys", "notification", "--noredact"]);
+    const alarms = await adb(serial, ["shell", "dumpsys", "alarm"]);
+    if (!restAlertScheduled(notifications.stdout, alarms.stdout)) {
+      const delays = alarmDelaySeconds(alarms.stdout, ANDROID_PACKAGE);
+      throw new Error(
+        `Rest alert was not scheduled for about 90 seconds. Alarm delays for ${ANDROID_PACKAGE}: ${delays.join(", ") || "none"}.`,
+      );
+    }
+  }).catch((error: unknown) => failures.push(messageOf(error)));
+
+  await runScenario(serial, testRunId, "starter-template-blank", "flows/starter-blank.yaml", async () => {
+    await maestro(serial, "flows/starter-blank.yaml");
+  }).catch((error: unknown) => failures.push(messageOf(error)));
+
+  await runScenario(serial, testRunId, "starter-template-import", "flows/starter-import.yaml", async () => {
+    await maestro(serial, "flows/starter-import.yaml");
+  }).catch((error: unknown) => failures.push(messageOf(error)));
+
+  if (failures.length > 0) {
+    throw new Error(failures.join("\n\n"));
+  }
+}
+
+async function runScenario(
+  serial: string,
+  testRunId: string,
+  name: string,
+  flow: string,
+  work: () => Promise<void>,
+): Promise<void> {
+  try {
+    await work();
+    const logcat = await readLogcat(serial);
+    await writeAndroidResult({
+      resultsDir,
+      name,
+      flow,
+      testRunId,
+      status: "passed",
+      message: "",
+      logcat,
+    });
+  } catch (error) {
+    const logcat = await readLogcat(serial).catch(() => "");
+    const message = messageOf(error);
+    await writeAndroidResult({
+      resultsDir,
+      name,
+      flow,
+      testRunId,
+      status: "failed",
+      message,
+      logcat,
+    });
+    throw error;
+  }
+}
+
+async function radios(serial: string, mode: "disable" | "enable"): Promise<void> {
+  for (const command of radioCommands(mode)) {
+    const result = await adb(serial, command);
+    if (result.code !== 0) {
+      throw new Error(`adb ${command.join(" ")} failed.\n${result.stderr || result.stdout}`);
+    }
+  }
+}
+
+async function swipeSetRow(serial: string, direction: "left" | "right", ratio: number): Promise<void> {
+  const bounds = await setRowBounds(serial);
+  const points = horizontalSwipe(bounds, direction, ratio);
+  const result = await adb(serial, swipeCommand(points));
+  if (result.code !== 0) throw new Error(`Swipe failed.\n${result.stderr}`);
+}
+
+async function setRowBounds(serial: string): Promise<Bounds> {
+  await adb(serial, ["shell", "uiautomator", "dump", "/sdcard/window.xml"]);
+  const dumped = await adb(serial, ["exec-out", "cat", "/sdcard/window.xml"]);
+  const bounds = boundsFor(dumped.stdout, "workout-set-row") ?? boundsFor(dumped.stdout, "Set 1");
+  if (!bounds) throw new Error("Could not find a workout set row in the UI dump.");
+  return bounds;
+}
+
+async function injectBarcode(serial: string): Promise<void> {
+  const port = emulatorConsolePort(serial);
+  if (port == null) throw new Error(`Barcode injection needs an emulator serial. Got "${serial}".`);
+  const imagePath = path.join(tmpdir(), "ironmacro-upc.png").replaceAll("\\", "/");
+  await writeFile(imagePath, upcPng());
+  const tokenPath = path.join(homedir(), ".emulator_console_auth_token");
+  const token = (await readFile(tokenPath, "utf8").catch(() => "")).trim();
+  if (!token) throw new Error(`Missing emulator console token at ${tokenPath}.`);
+  await emulatorConsole(port, token, virtualSceneCommand(imagePath));
+}
+
+function emulatorConsole(port: number, token: string, command: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const socket = createConnection({ host: "127.0.0.1", port });
+    let buffer = "";
+    const fail = (error: Error) => {
+      socket.destroy();
+      reject(error);
+    };
+    socket.setTimeout(8000, () => fail(new Error("Emulator console timed out.")));
+    socket.on("error", fail);
+    socket.on("data", (chunk) => {
+      buffer += chunk.toString("utf8");
+      if (buffer.includes("Android Console") && !buffer.includes("OK")) {
+        socket.write(`auth ${token}\n`);
+      }
+      if (buffer.includes("OK") && !buffer.includes(command)) {
+        socket.write(`${command}\n`);
+      }
+      if (buffer.includes(command) && buffer.lastIndexOf("OK") > buffer.indexOf(command)) {
+        socket.end("quit\n");
+        resolve();
+      }
+    });
+  });
+}
+
+async function maestro(serial: string, flow: string): Promise<void> {
+  const result = await command("maestro", maestroArgs(flow, serial), androidRoot);
+  if (result.code !== 0) {
+    throw new Error(`maestro ${flow} exited ${result.code}.\n${result.stdout}\n${result.stderr}`);
+  }
+}
+
+async function adb(serial: string, args: string[]): Promise<CommandResult> {
+  const result = await command("adb", ["-s", serial, ...args]);
+  return result;
+}
+
+async function readLogcat(serial: string): Promise<string> {
+  const result = await command("adb", logcatCommand(serial));
+  return `${result.stdout}\n${result.stderr}`.trim();
+}
+
+async function detectSerial(): Promise<string> {
+  const result = await command("adb", ["devices"]);
+  if (result.code !== 0) throw new Error(`adb devices failed.\n${result.stderr}`);
+  const ids = result.stdout
+    .split(/\r?\n/)
+    .slice(1)
+    .map((line) => line.trim().split(/\s+/))
+    .filter((parts) => parts[1] === "device" && parts[0])
+    .map((parts) => parts[0] as string);
+  const emulator = ids.find((id) => id.startsWith("emulator-"));
+  const serial = emulator ?? ids[0];
+  if (!serial) throw new Error("No Android emulator is connected. Start one, then rerun this suite.");
+  return serial;
+}
+
+function command(bin: string, args: string[], cwd?: string): Promise<CommandResult> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, args, { cwd, shell: process.platform === "win32" });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk: string) => {
+      stderr += chunk;
+    });
+    child.on("error", reject);
+    child.on("close", (code) => resolve({ code: code ?? 1, stdout, stderr }));
+  });
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}

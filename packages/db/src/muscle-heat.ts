@@ -54,6 +54,13 @@ const REGION_ALIASES: Record<string, readonly TrackedMuscleId[]> = {
   deltoids: ["deltoids"],
   shoulders: ["deltoids"],
   "rear delts": ["deltoids"],
+  "front delts": ["deltoids"],
+  "side delts": ["deltoids"],
+  "front deltoids": ["deltoids"],
+  "side deltoids": ["deltoids"],
+  "upper chest": ["chest"],
+  "mid chest": ["chest"],
+  "lower chest": ["chest"],
   traps: ["trapezius"],
   trapezius: ["trapezius"],
   lats: ["upper-back"],
@@ -79,6 +86,13 @@ const REGION_ALIASES: Record<string, readonly TrackedMuscleId[]> = {
   legs: ["quadriceps", "hamstring", "gluteal", "calves", "adductors"],
 };
 
+export interface MuscleContribution {
+  /** Custom-muscle id or a catalog muscle name. */
+  muscle: string;
+  /** Share of this set, 0–100. */
+  percent: number;
+}
+
 export interface HeatmapSet {
   /** Session date, YYYY-MM-DD. */
   performedOn: string;
@@ -87,6 +101,13 @@ export interface HeatmapSet {
   setKind: string;
   /** Target muscles from master_exercises.primary_muscles. */
   muscles: readonly string[];
+  /**
+   * When present, the set's volume and set-count are split by these
+   * percentages instead of giving full credit to every muscle.
+   */
+  contributions?: readonly MuscleContribution[];
+  exerciseId?: number;
+  exerciseName?: string;
 }
 
 export interface MuscleHeatRegion {
@@ -157,8 +178,8 @@ export function muscleVolumeInWindow(
     const volume = setVolume(set.weightKg, set.reps);
     if (volume <= 0) continue;
     total = round(total + volume);
-    for (const region of regionsFor(set.muscles)) {
-      totals.set(region, round((totals.get(region) ?? 0) + volume));
+    for (const [region, fraction] of attributedRegionWeights(set)) {
+      totals.set(region, round((totals.get(region) ?? 0) + volume * fraction));
     }
   }
 
@@ -181,6 +202,9 @@ export interface LocalHeatmapSet {
   reps: number;
   remoteId: number | null;
   muscles: readonly string[];
+  contributions?: readonly MuscleContribution[];
+  exerciseId?: number;
+  exerciseName?: string;
 }
 
 /**
@@ -199,6 +223,9 @@ export function combineHeatmapSets(
     reps: set.reps,
     setKind: "working",
     muscles: set.muscles,
+    contributions: set.contributions,
+    exerciseId: set.exerciseId,
+    exerciseName: set.exerciseName,
   }));
   return remoteLoaded ? [...remote, ...device] : device;
 }
@@ -206,6 +233,36 @@ export function combineHeatmapSets(
 export function regionHeat(heat: WeeklyMuscleHeat, id: string): MuscleHeatRegion | null {
   if (!TRACKED_IDS.has(id)) return null;
   return heat.regions.find((region) => region.id === id) ?? null;
+}
+
+/**
+ * Fraction of a set credited to each figure region.
+ * Catalog muscles get full credit on every match. Custom contributions split the set.
+ */
+export function attributedRegionWeights(set: {
+  muscles: readonly string[];
+  contributions?: readonly MuscleContribution[] | null;
+}): Map<TrackedMuscleId, number> {
+  const weights = new Map<TrackedMuscleId, number>();
+  if (set.contributions && set.contributions.length > 0) {
+    for (const share of set.contributions) {
+      const fraction = share.percent / 100;
+      if (!(fraction > 0)) continue;
+      for (const region of regionsForShare(share.muscle)) {
+        weights.set(region, (weights.get(region) ?? 0) + fraction);
+      }
+    }
+    return weights;
+  }
+  for (const region of trackedRegionsFor(set.muscles)) weights.set(region, 1);
+  return weights;
+}
+
+export function setTouchesMuscle(
+  set: { muscles: readonly string[]; contributions?: readonly MuscleContribution[] | null },
+  muscle: TrackedMuscleId,
+): boolean {
+  return (attributedRegionWeights(set).get(muscle) ?? 0) > 0;
 }
 
 /** Map catalog primary_muscles strings onto tracked figure region ids. */
@@ -218,9 +275,52 @@ export function trackedRegionsFor(muscles: readonly string[]): TrackedMuscleId[]
   return [...regions];
 }
 
-function regionsFor(muscles: readonly string[]): TrackedMuscleId[] {
-  return trackedRegionsFor(muscles);
+function regionsForShare(muscle: string): TrackedMuscleId[] {
+  const key = muscle.trim().toLowerCase();
+  const custom = CUSTOM_REGION_BY_NAME[key];
+  if (custom) return [custom];
+  return trackedRegionsFor([muscle]);
 }
+
+/** Custom creator labels map onto one figure region so a percentage is not copied onto several. */
+const CUSTOM_REGION_BY_NAME: Record<string, TrackedMuscleId> = {
+  "upper-chest": "chest",
+  "upper chest": "chest",
+  "mid-chest": "chest",
+  "mid chest": "chest",
+  "lower-chest": "chest",
+  "lower chest": "chest",
+  chest: "chest",
+  "front-delts": "deltoids",
+  "front delts": "deltoids",
+  "side-delts": "deltoids",
+  "side delts": "deltoids",
+  "rear-delts": "deltoids",
+  "rear delts": "deltoids",
+  traps: "trapezius",
+  trapezius: "trapezius",
+  lats: "upper-back",
+  "upper-back": "upper-back",
+  "upper back": "upper-back",
+  rhomboids: "upper-back",
+  "lower-back": "lower-back",
+  "lower back": "lower-back",
+  biceps: "biceps",
+  triceps: "triceps",
+  forearms: "forearm",
+  forearm: "forearm",
+  abs: "abs",
+  obliques: "obliques",
+  quads: "quadriceps",
+  quadriceps: "quadriceps",
+  hamstrings: "hamstring",
+  hamstring: "hamstring",
+  glutes: "gluteal",
+  gluteal: "gluteal",
+  adductors: "adductors",
+  calves: "calves",
+  tibialis: "tibialis",
+};
 
 function setVolume(weightKg: number, reps: number): number {
   if (!Number.isFinite(weightKg) || !Number.isFinite(reps) || weightKg <= 0 || reps <= 0) return 0;

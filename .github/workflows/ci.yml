@@ -48,3 +48,9 @@ jobs:
           pnpm --filter @ironmacro/mobile test:oauth
           pnpm --filter @ironmacro/mobile test:catalog
           pnpm --filter @ironmacro/mobile test:hint
+
+      - name: RLS cross-user tests
+        run: pnpm test:rls
+
+      - name: QA suite unit tests
+        run: pnpm --filter @ironmacro/qa-suite test

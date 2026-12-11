@@ -1,0 +1,8 @@
+appId: com.ironmacro.app
+name: A 30 percent left drag cancels
+tags:
+  - android
+  - gesture
+---
+- assertVisible: "1 set this session"
+- assertVisible: "60"

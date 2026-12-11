@@ -1,9 +1,10 @@
+import { documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 
 import { ResetPasswordForm } from "@/components/auth/auth-form";
 
 export const metadata: Metadata = {
-  title: "Reset password · IronMacro",
+  title: documentTitle("Reset password"),
   description: "Email a password reset link.",
 };
 

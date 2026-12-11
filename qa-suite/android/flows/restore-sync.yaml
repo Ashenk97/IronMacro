@@ -1,0 +1,43 @@
+appId: com.ironmacro.app
+name: Restore Android network and sync the offline set
+tags:
+  - android
+  - sync
+---
+- launchApp:
+    clearState: false
+    arguments:
+      testRunId: ${TEST_RUN_ID}
+      qaNote: ${QA_NOTE}
+- setAirplaneMode: enabled
+- tapOn: Log
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 30000
+- tapOn: "Search exercises"
+- inputText: Bench
+- hideKeyboard
+- tapOn: "Bench Press"
+- scrollUntilVisible:
+    element: "Add set"
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+- tapOn: "6"
+- tapOn: "0"
+- tapOn: "Add set"
+- assertVisible: "Saved on this device\\..*back online\\."
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    visible: "^Synced$"
+    timeout: 20000
+- stopApp
+- launchApp:
+    clearState: false
+    arguments:
+      testRunId: ${TEST_RUN_ID}
+- tapOn: Log
+- assertVisible: "60"
+- extendedWaitUntil:
+    visible: "^Synced$"
+    timeout: 20000

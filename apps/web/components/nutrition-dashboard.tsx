@@ -1,5 +1,6 @@
 "use client";
 
+import { brand } from "@ironmacro/config";
 import { useSandbox } from "@ironmacro/db";
 import { useEffect, useRef, useState } from "react";
 
@@ -101,7 +102,7 @@ export function NutritionDashboard() {
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-2">
-          <p className="text-meta text-muted-foreground">IronMacro</p>
+          <p className="text-meta text-muted-foreground">{brand.name}</p>
           <h1 className="text-page-title">Meal prep</h1>
           <p className="flex flex-wrap items-baseline gap-3 text-muted-foreground">
             <span>{day ? formatDay(day) : "Today"}</span>

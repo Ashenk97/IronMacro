@@ -6,12 +6,14 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./starter-templates": "./starter-templates.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test scripts/catalog.test.ts scripts/catalog-filters.test.ts scripts/muscle-heat.test.ts scripts/set-blocks.test.ts scripts/barbell-loader.test.ts scripts/daily-macros.test.ts scripts/workout-checkpoint.test.ts scripts/onboarding.test.ts scripts/body-composition.test.ts scripts/grocery.test.ts scripts/personal-records.test.ts scripts/volume-landmarks.test.ts scripts/dashboard-layout.test.ts scripts/dashboard-filter.test.ts scripts/consistency-matrix.test.ts scripts/correlation-canvas.test.ts scripts/tours.test.ts scripts/sandbox.test.ts",
+    "test": "node --test scripts/catalog.test.ts scripts/catalog-filters.test.ts scripts/muscle-heat.test.ts scripts/set-blocks.test.ts scripts/barbell-loader.test.ts scripts/daily-macros.test.ts scripts/workout-checkpoint.test.ts scripts/onboarding.test.ts scripts/body-composition.test.ts scripts/grocery.test.ts scripts/personal-records.test.ts scripts/volume-landmarks.test.ts scripts/dashboard-layout.test.ts scripts/dashboard-filter.test.ts scripts/consistency-matrix.test.ts scripts/correlation-canvas.test.ts scripts/tours.test.ts scripts/sandbox.test.ts scripts/adaptive-tdee.test.ts scripts/custom-exercises.test.ts scripts/telemetry-card.test.ts scripts/seed-starter.test.ts scripts/starter-templates.test.ts scripts/starter-template-store.test.ts scripts/last-write-wins.test.ts ../../supabase/functions/delete-account/purge.test.ts && node --test ../../scripts/db-remote.test.mjs && vitest run",
     "ingest": "node scripts/ingest-catalogs.ts",
+    "seed:starter": "node seed-starter.ts",
     "gen:types": "supabase gen types typescript --schema public --remote > src/database.types.ts"
   },
   "dependencies": {
@@ -20,6 +22,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "typescript": "6.0.3"
+    "allure-vitest": "^3.16.0",
+    "typescript": "6.0.3",
+    "vitest": "3.2.7"
   }
 }

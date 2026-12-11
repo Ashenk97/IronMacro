@@ -28,11 +28,22 @@ export interface PersonalRecordResult {
 
 /**
  * Epley estimated 1RM. One-rep sets use the load as-is.
+ * Reps above 1 use weight × (1 + reps / 30).
  */
 export function estimatedOneRepMax(weightKg: number, reps: number): number {
   if (!Number.isFinite(weightKg) || !Number.isFinite(reps) || weightKg <= 0 || reps <= 0) return 0;
   if (reps === 1) return round(weightKg, 2);
   return round(weightKg * (1 + reps / 30), 2);
+}
+
+/**
+ * Brzycki estimated 1RM: weight × 36 / (37 − reps).
+ * The denominator is zero at 37 reps, so that boundary and anything past it is 0.
+ */
+export function brzyckiOneRepMax(weightKg: number, reps: number): number {
+  if (!Number.isFinite(weightKg) || !Number.isFinite(reps) || weightKg <= 0 || reps < 1 || reps >= 37) return 0;
+  if (reps === 1) return round(weightKg, 2);
+  return round((weightKg * 36) / (37 - reps), 2);
 }
 
 export function setVolume(weightKg: number, reps: number): number {

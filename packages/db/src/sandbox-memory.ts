@@ -1,3 +1,5 @@
+import { remoteIsNewer } from "./last-write-wins.ts";
+
 export const SANDBOX_PROFILE_ID = "00000000-0000-4000-8000-0000000000a1";
 
 const OWNED_TABLES = new Set([
@@ -172,7 +174,7 @@ export function mutateSandbox(
   if (verb === "PATCH") {
     const patch = incoming[0] ?? {};
     const targets = filterRows(rowsOf(table), url);
-    for (const row of targets) Object.assign(row, patch, { updated_at: new Date().toISOString() });
+    for (const row of targets) applyIncoming(row, patch);
     return finish(table, targets, 200, single, minimal);
   }
 
@@ -306,8 +308,15 @@ function finish(
 function upsertRow(table: string, patch: SandboxRow, keys: string[]): SandboxRow {
   const found = rowsOf(table).find((row) => keys.every((key) => same(row[key], patch[key])));
   if (!found) return insertRow(table, patch);
-  Object.assign(found, patch, { updated_at: new Date().toISOString() });
+  applyIncoming(found, patch);
   return found;
+}
+
+function applyIncoming(row: SandboxRow, patch: SandboxRow): void {
+  const incoming = typeof patch.updated_at === "string" ? patch.updated_at : null;
+  const local = typeof row.updated_at === "string" ? row.updated_at : null;
+  if (incoming && !remoteIsNewer(incoming, local)) return;
+  Object.assign(row, patch, { updated_at: incoming ?? new Date().toISOString() });
 }
 
 function insertRow(table: string, patch: SandboxRow): SandboxRow {
@@ -317,7 +326,7 @@ function insertRow(table: string, patch: SandboxRow): SandboxRow {
     row.id = nextId(table);
   }
   if (row.created_at == null) row.created_at = stamp;
-  if (row.updated_at == null && table !== "user_default_supplements") row.updated_at = stamp;
+  if (row.updated_at == null) row.updated_at = stamp;
   if (row.profile_id == null && OWNED_TABLES.has(table)) row.profile_id = memory.profileId;
   enrichMeal(row, table);
   const rows = rowsOf(table);

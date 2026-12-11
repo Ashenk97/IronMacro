@@ -1,0 +1,16 @@
+appId: com.ironmacro.app
+name: Scan the injected UPC and read the local food
+tags:
+  - android
+  - barcode
+---
+# Camera permission is granted by adb. The virtual-scene poster is the UPC image,
+# and Greek yogurt for 012345678905 is already in ironmacro-catalog.db.
+- launchApp:
+    clearState: false
+- tapOn: Search
+- tapOn: "Scan a food barcode"
+- extendedWaitUntil:
+    visible: "Greek yogurt"
+    timeout: 20000
+- assertVisible: Olympia

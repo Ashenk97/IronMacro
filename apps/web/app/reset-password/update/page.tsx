@@ -1,10 +1,11 @@
+import { brand, documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 
 import { UpdatePasswordForm } from "@/components/auth/auth-form";
 
 export const metadata: Metadata = {
-  title: "New password · IronMacro",
-  description: "Choose a new IronMacro password.",
+  title: documentTitle("New password"),
+  description: `Choose a new ${brand.name} password.`,
 };
 
 export default function UpdatePasswordPage() {

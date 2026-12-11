@@ -5,6 +5,13 @@
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
+    "build:web": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "!.next/cache/**"]
+    },
+    "build:android-apk": {
+      "cache": false
+    },
     "dev": {
       "cache": false,
       "persistent": true

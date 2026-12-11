@@ -7,11 +7,13 @@ import {
   type MacroTargets,
 } from "@ironmacro/db";
 import { TourTarget } from "@wrack/react-native-tour-guide";
+import { withScreenBoundary } from "@/components/screen-boundary";
 import { ScreenHeading } from "@/components/tour/screen-heading";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { StarterBatchGrid } from "@/components/starter-template-sheet";
 import { EmptyStateCard, EmptyStateIllustration } from "@/components/empty-state";
 import { MacroRings } from "@/components/macros/macro-rings";
 import { MeasureRow } from "@/components/measure";
@@ -19,8 +21,9 @@ import { PhysiqueMetricsCard } from "@/components/physique/physique-metrics-card
 import { SwipeRow } from "@/components/swipe-row";
 import { ThemedText } from "@/components/themed-text";
 import { Typography, typographyStyles } from "@/components/typography";
-import { elevatedSurface, Spacing } from "@/constants/theme";
+import { BottomTabInset, elevatedSurface, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { loadConsumedMealIds, saveConsumedMealIds } from "@/lib/consumed-meals";
 import { lightImpact } from "@/lib/haptics";
 import { deleteMealLog, loadTodayMealLogs, type LoggedMeal } from "@/lib/meal-logs";
 import { localDateISO, SUPPLEMENT_STACK } from "@/lib/nutrition";
@@ -30,8 +33,9 @@ import {
   subscribeSupplementDay,
   toggleSupplementTaken,
 } from "@/lib/supplement-day";
+import { refreshHomeWidgets } from "@/lib/widgets/refresh";
 
-export default function MacrosScreen() {
+function MacrosScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [meals, setMeals] = useState<LoggedMeal[]>([]);
@@ -60,6 +64,17 @@ export default function MacrosScreen() {
   useEffect(() => {
     const day = localDateISO();
     let cancelled = false;
+    void loadConsumedMealIds(day).then((ids) => {
+      if (!cancelled) setConsumed(ids);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [sandbox]);
+
+  useEffect(() => {
+    const day = localDateISO();
+    let cancelled = false;
     void loadSupplementTaken(day).then((taken) => {
       if (!cancelled) setSupplements(new Set(taken));
     });
@@ -77,6 +92,7 @@ export default function MacrosScreen() {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
+      void saveConsumedMealIds(localDateISO(), next).then(() => refreshHomeWidgets());
       return next;
     });
   }
@@ -138,7 +154,10 @@ export default function MacrosScreen() {
     <ScrollView
       ref={macrosScrollRef}
       style={{ backgroundColor: theme.background }}
-      contentContainerStyle={[styles.page, { paddingTop: insets.top + Spacing.four, paddingBottom: insets.bottom + Spacing.six }]}
+      contentContainerStyle={[
+        styles.page,
+        { paddingTop: insets.top + Spacing.four, paddingBottom: insets.bottom + BottomTabInset + Spacing.four },
+      ]}
     >
       <ScreenHeading tours={["tour_batch_prep_reverse"]}>
         <Typography variant="title">Daily macros</Typography>
@@ -146,6 +165,7 @@ export default function MacrosScreen() {
           Check a meal when you eat it. The rings count only the meals you check.
         </Typography>
       </ScreenHeading>
+      <StarterBatchGrid />
       <TourTarget id="tour_batch_prep_reverse-jars" style={styles.tourTarget}>
         <ThemedText type="smallBold">Jar count</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
@@ -345,3 +365,5 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
   },
 });
+
+export default withScreenBoundary(MacrosScreen);

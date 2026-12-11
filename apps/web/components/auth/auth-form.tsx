@@ -1,5 +1,6 @@
 "use client";
 
+import { brand } from "@ironmacro/config";
 import Link from "next/link";
 import { useActionState } from "react";
 
@@ -22,7 +23,7 @@ export function LoginForm({ next, initialError }: { next: string; initialError?:
   return (
     <AuthCard
       title="Sign in"
-      description="Use the email and password on your IronMacro account."
+      description={`Use the email and password on your ${brand.name} account.`}
       action={action}
       state={state}
       pending={pending}
@@ -199,7 +200,7 @@ function AuthCard({
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <p className="text-meta text-muted-foreground">IronMacro</p>
+        <p className="text-meta text-muted-foreground">{brand.name}</p>
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>

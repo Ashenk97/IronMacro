@@ -48,7 +48,7 @@ export function TelemetryBar() {
         onClick={() => setOpen(true)}
         className="inline-flex h-6 shrink-0 items-center rounded-full border border-zinc-800 bg-black/60 px-2.5 font-mono text-[10px] tracking-[0.14em] text-zinc-100 uppercase hover:border-zinc-700"
       >
-        + Quick log
+        + QUICK LOG
       </button>
       <QuickLogDrawer open={open} onOpenChange={setOpen} />
     </>
@@ -61,7 +61,7 @@ function Status({ live }: { live: boolean }) {
       <span className={cn("text-[10px]", live ? "text-accent" : "text-zinc-600")} aria-hidden>
         ●
       </span>
-      {live ? "Live" : "Off"}
+      {live ? "LIVE" : "OFF"}
     </span>
   );
 }

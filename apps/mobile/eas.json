@@ -27,6 +27,15 @@
         "buildType": "apk"
       }
     },
+    "apk": {
+      "distribution": "internal",
+      "environment": "production",
+      "channel": "production",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "production": {
       "distribution": "store",
       "environment": "production",

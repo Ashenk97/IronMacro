@@ -1,11 +1,12 @@
+import { brand, documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { BarbellLoader } from "@/components/barbell-loader";
+import { BarbellLoader } from "@/components/barbell-loader-dynamic";
 import { TourHelpButton } from "@/components/tour/tour-help-button";
 
 export const metadata: Metadata = {
-  title: "Barbell loader · IronMacro",
+  title: documentTitle("Barbell loader"),
   description: "Turn a target weight into the plates that go on each side of the bar.",
 };
 
@@ -25,7 +26,7 @@ export default function LoaderPage() {
       </div>
       <header className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
-        <p className="text-meta text-muted-foreground">IronMacro</p>
+        <p className="text-meta text-muted-foreground">{brand.name}</p>
         <h1 className="text-page-title">Barbell loader</h1>
         <p className="max-w-2xl text-muted-foreground">
           Enter the weight you want on the bar. The largest plate that fits goes on first, against

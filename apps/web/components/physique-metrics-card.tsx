@@ -79,7 +79,7 @@ export function PhysiqueMetricsCard({ className }: { className?: string }) {
   }
 
   return (
-    <Card className={cn("h-full justify-between dark:border-zinc-800 dark:bg-black", className)}>
+    <Card id="physique" className={cn("h-full justify-between dark:border-zinc-800 dark:bg-black", className)}>
       <CardHeader>
         <p className="text-meta text-muted-foreground">Physique metrics</p>
         <CardTitle>Body composition</CardTitle>

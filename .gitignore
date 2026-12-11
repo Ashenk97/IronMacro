@@ -12,8 +12,10 @@ dist
 out
 .expo
 web-build
-ios
-android
+/ios
+/android
+apps/*/ios
+apps/*/android
 
 # env
 .env
@@ -24,6 +26,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
+# production database dumps
+backups/
 
 # misc
 .DS_Store

@@ -1,0 +1,36 @@
+appId: com.ironmacro.app
+name: Restore the network and sync the offline set
+tags:
+  - workout
+  - sync
+env:
+  EXERCISE_QUERY: Bench
+  EXERCISE_NAME: Bench Press
+---
+# Logs while the radio is off, then turns airplane mode off and waits for the
+# background sync started from the Log screen. A cold start afterwards still
+# shows the set, which is the on-device record the sync flushed.
+- launchApp:
+    clearState: false
+- setAirplaneMode: disabled
+- tapOn: Log
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 30000
+- setAirplaneMode: enabled
+- runFlow: subflows/add-working-set.yaml
+- assertVisible: "Saved on this device\\..*back online\\."
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    visible:
+      id: workout-sync-status
+      text: "^Synced$"
+    timeout: 20000
+- stopApp
+- launchApp:
+    clearState: false
+- tapOn: Log
+- assertVisible: "60"
+- extendedWaitUntil:
+    visible: "^Synced$"
+    timeout: 20000

@@ -5,6 +5,7 @@
 
 import "@/global.css";
 
+import { brand } from "@ironmacro/config";
 import { Platform, type ViewStyle } from "react-native";
 
 import { AppFonts } from "@/constants/typography";
@@ -16,9 +17,8 @@ export const Colors = {
     surface: "#F0F0F3",
     border: "#E4E4E7",
     /** Blueprint hairline for empty-state SVG strokes */
-    hairline: "#27272A",
-    /** Sole vibrant accent — status dots only in empty illustrations */
-    accent: "#466EFF",
+    hairline: brand.color.hairlineStrong,
+    accent: brand.color.accent,
     backgroundElement: "#F0F0F3",
     backgroundSelected: "#E0E1E6",
     textSecondary: "#60646C",
@@ -26,13 +26,13 @@ export const Colors = {
   dark: {
     /** Off-white body text on true black to cut OLED glare */
     text: "#E6E6E6",
-    background: "#000000",
-    surface: "#0A0A0A",
-    border: "#1A1A1A",
-    hairline: "#27272A",
-    accent: "#466EFF",
-    backgroundElement: "#0A0A0A",
-    backgroundSelected: "#1A1A1A",
+    background: brand.color.canvas,
+    surface: brand.color.surface,
+    border: brand.color.hairline,
+    hairline: brand.color.hairlineStrong,
+    accent: brand.color.accent,
+    backgroundElement: brand.color.surface,
+    backgroundSelected: brand.color.hairline,
     textSecondary: "#A3A3A3",
   },
 } as const;
@@ -69,5 +69,6 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+/** Icon row of the root tab bar. Screens add the safe-area inset on top of this. */
+export const BottomTabInset = 64;
 export const MaxContentWidth = 800;

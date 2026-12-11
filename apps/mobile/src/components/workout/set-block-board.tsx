@@ -9,6 +9,7 @@ import { Measure } from "@/components/measure";
 import { ThemedText } from "@/components/themed-text";
 import { Typography } from "@/components/typography";
 import { lightImpact } from "@/lib/haptics";
+import { cancelRestNotification, scheduleRestNotification } from "@/lib/rest-notification";
 import { Numpad } from "@/components/workout/numpad";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
@@ -223,7 +224,7 @@ export function SetBlockPerform({
 
   async function logSet() {
     const result = commit();
-    if (!result.saved || !result.exercise || result.exercise.exerciseId <= 0) return;
+    if (!result.saved || !result.exercise || result.exercise.exerciseId === 0) return;
     lightImpact();
     try {
       const saved = await saveWorkoutSet({
@@ -244,7 +245,13 @@ export function SetBlockPerform({
     <View style={styles.perform}>
       <View style={styles.performHeader}>
         <ThemedText type="smallBold">{view.prompt}</ThemedText>
-        <TextButton label="Done" onPress={stop} />
+        <TextButton
+          label="Done"
+          onPress={() => {
+            stop();
+            void cancelRestNotification();
+          }}
+        />
       </View>
       {view.exercises.map((item) => (
         <View
@@ -292,7 +299,11 @@ export function SetBlockPerform({
             accessibilityRole="button"
             accessibilityState={{ disabled: !view.canStartRest }}
             disabled={!view.canStartRest}
-            onPress={startRest}
+            onPress={() => {
+              startRest();
+              const rest = useSetBlocks.getState().session.rest;
+              if (rest.running) void scheduleRestNotification(rest.secondsRemaining);
+            }}
             style={[styles.rest, { opacity: view.canStartRest ? 1 : 0.4, borderColor: theme.text }]}
           >
             {session.rest.running ? (
@@ -304,7 +315,15 @@ export function SetBlockPerform({
             )}
           </Pressable>
         </TourTarget>
-        {session.rest.ready || session.rest.running ? <TextButton label="Skip rest" onPress={skipRest} /> : null}
+        {session.rest.ready || session.rest.running ? (
+          <TextButton
+            label="Skip rest"
+            onPress={() => {
+              skipRest();
+              void cancelRestNotification();
+            }}
+          />
+        ) : null}
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         {view.restReason}

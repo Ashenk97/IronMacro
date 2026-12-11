@@ -1,10 +1,11 @@
+import { brand, documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DailyMacroDashboard } from "@/components/daily-macro-dashboard";
 
 export const metadata: Metadata = {
-  title: "Daily macros · IronMacro",
+  title: documentTitle("Daily macros"),
   description: "Protein, carb, and fat rings for the meals you consume today.",
 };
 
@@ -23,7 +24,7 @@ export default function MacrosPage() {
         </Link>
       </div>
       <header className="flex flex-col gap-2">
-        <p className="text-meta text-muted-foreground">IronMacro</p>
+        <p className="text-meta text-muted-foreground">{brand.name}</p>
         <h1 className="text-page-title">Daily macros</h1>
         <p className="max-w-2xl text-muted-foreground">
           Three rings track protein, carbs, and fat. The number in the center is calories. They move

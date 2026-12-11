@@ -1,0 +1,20 @@
+appId: com.ironmacro.app
+name: Log one set so a swipe row exists
+tags:
+  - android
+  - gesture
+---
+- launchApp:
+    clearState: false
+- tapOn: Log
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 30000
+- runFlow:
+    file: subflows/add-catalog-exercise.yaml
+    env:
+      EXERCISE_QUERY: Bench
+      EXERCISE_NAME: Bench Press
+- runFlow: subflows/log-numpad-set.yaml
+- tapOn: Done
+- assertVisible: "1 set this session"

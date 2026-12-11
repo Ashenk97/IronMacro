@@ -1,0 +1,10 @@
+# Android device or emulator only. iOS flows are excluded.
+flows:
+  - "flows/*"
+includeTags:
+  - android
+excludeTags:
+  - ios
+executionOrder:
+  continueOnFailure: true
+  flowsOrder: sequential

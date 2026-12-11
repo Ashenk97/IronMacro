@@ -1,12 +1,15 @@
 import { FlashList } from "@shopify/flash-list";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { withScreenBoundary } from "@/components/screen-boundary";
 import { InvisibleField } from "@/components/invisible-field";
 import { DataListSkeleton } from "@/components/skeleton";
 import { BarbellLoader } from "@/components/workout/barbell-loader";
 import { ExerciseRow } from "@/components/workout/exercise-row";
+import { CustomExerciseCreator } from "@/components/workout/custom-exercise-creator";
+import { TelemetryExport } from "@/components/workout/telemetry-card";
 import { MuscleHeatmap } from "@/components/workout/muscle-heatmap";
 import { PrBadge } from "@/components/workout/pr-badge";
 import { PrToast } from "@/components/workout/pr-toast";
@@ -21,9 +24,17 @@ import { TourTarget } from "@wrack/react-native-tour-guide";
 import { ScreenHeading } from "@/components/tour/screen-heading";
 import { BottomTabInset, elevatedSurface, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { loadCustomExercises } from "@/lib/custom-exercises";
 import { readCachedExercises, syncExerciseCatalog } from "@/lib/exercise-catalog";
 import { searchExercises, type MasterExercise } from "@/lib/exercise-search";
-import { estimatedOneRepMax, useSandbox, useSetBlocks } from "@ironmacro/db";
+import {
+  customEquipmentLabel,
+  customMuscleLabel,
+  estimatedOneRepMax,
+  useSandbox,
+  useSetBlocks,
+  type CustomExercise,
+} from "@ironmacro/db";
 import { lightImpact } from "@/lib/haptics";
 import {
   deleteWorkoutSet,
@@ -35,7 +46,7 @@ import {
 } from "@/lib/workout-sync/service";
 import { workoutSyncLabel } from "@/lib/workout-sync/status";
 
-export default function WorkoutScreen() {
+function WorkoutScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [catalog, setCatalog] = useState<MasterExercise[]>([]);
@@ -46,6 +57,8 @@ export default function WorkoutScreen() {
   const [report, setReport] = useState<SyncReport | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [prToast, setPrToast] = useState<string | null>(null);
+  const [customExercises, setCustomExercises] = useState<CustomExercise[]>([]);
+  const [heatRevision, setHeatRevision] = useState(0);
   const setsRevision = useRef(0);
   const sandbox = useSandbox((state) => state.isSandboxMode);
 
@@ -99,9 +112,15 @@ export default function WorkoutScreen() {
         status: report.status,
       })
     : null;
-  const results = useMemo(() => searchExercises(catalog, query), [catalog, query]);
-  const tabInset = Platform.OS === "web" ? Spacing.three : BottomTabInset;
-  const tabBarOffset = Platform.OS === "web" ? 86 : 0;
+  useEffect(() => {
+    void loadCustomExercises().then(setCustomExercises).catch(() => setCustomExercises([]));
+  }, []);
+
+  const results = useMemo(
+    () => searchExercises([...customExercises.map(asCatalogExercise), ...catalog], query),
+    [catalog, customExercises, query],
+  );
+  const tabInset = BottomTabInset;
 
   const chooseExercise = useCallback((exercise: MasterExercise) => {
     useSetBlocks.getState().addExercise({ exerciseId: exercise.id, name: exercise.name });
@@ -117,6 +136,7 @@ export default function WorkoutScreen() {
     })
       .then((saved) => {
         setsRevision.current += 1;
+        setHeatRevision((current) => current + 1);
         setSets((current) => {
           const index = current.findIndex((row) => row.id === set.id);
           const next = current.filter((row) => row.id !== saved.set.id);
@@ -138,7 +158,9 @@ export default function WorkoutScreen() {
       index = current.findIndex((row) => row.id === set.id);
       return current.filter((row) => row.id !== set.id);
     });
-    void deleteWorkoutSet(set.id).catch((error: unknown) => {
+    void deleteWorkoutSet(set.id)
+      .then(() => setHeatRevision((current) => current + 1))
+      .catch((error: unknown) => {
       setSets((current) => {
         if (current.some((row) => row.id === set.id)) return current;
         const next = [...current];
@@ -153,11 +175,11 @@ export default function WorkoutScreen() {
     <View
       style={[
         styles.screen,
-        { backgroundColor: theme.background, paddingTop: insets.top + tabBarOffset },
+        { backgroundColor: theme.background, paddingTop: insets.top },
       ]}>
       <View style={styles.header}>
       <ScreenHeading tours={["tour_superset_grouping", "tour_1rm_matrix", "tour_barbell_loader"]}>
-        <Typography variant="title">Log</Typography>
+        <Typography variant="title">Train</Typography>
         <Typography variant="numeric" themeColor="textSecondary" style={{ fontSize: 14, lineHeight: 20 }}>
           {sets.length === 0
             ? "No sets yet"
@@ -166,7 +188,7 @@ export default function WorkoutScreen() {
               : `${sets.length} sets this session`}
         </Typography>
         {syncLabel ? (
-          <ThemedText type="small" themeColor="textSecondary">
+          <ThemedText type="small" themeColor="textSecondary" testID="workout-sync-status" accessibilityLabel={syncLabel}>
             {syncLabel}
           </ThemedText>
         ) : null}
@@ -179,16 +201,19 @@ export default function WorkoutScreen() {
 
       {sets.length > 0 ? (
         <View style={styles.sets}>
-          <ThemedText type="smallBold" style={styles.setsTitle}>
-            Today's sets
-          </ThemedText>
+          <View style={styles.summaryTitle}>
+            <ThemedText type="smallBold" style={styles.setsTitle}>
+              Today's sets
+            </ThemedText>
+            <TelemetryExport sets={sets} />
+          </View>
           {sets.map((set, index) => (
             <SwipeRow
               key={set.id}
               hint={index === 0}
               onDelete={() => removeSet(set)}
               onDuplicate={() => duplicateSet(set)}>
-              <View style={[styles.setRow, elevatedSurface(theme)]}>
+              <View testID="workout-set-row" style={[styles.setRow, elevatedSurface(theme)]}>
                 <View style={styles.setTitleRow}>
                   <ThemedText type="smallBold" compact>
                     {set.exerciseName}
@@ -207,6 +232,8 @@ export default function WorkoutScreen() {
           ))}
         </View>
       ) : null}
+
+      <CustomExerciseCreator onChange={setCustomExercises} />
 
       <InvisibleField
         label="Search exercises"
@@ -244,7 +271,7 @@ export default function WorkoutScreen() {
               />
             )}
             keyboardShouldPersistTaps="handled"
-            ListHeaderComponent={<MuscleHeatmap />}
+            ListHeaderComponent={<MuscleHeatmap revision={heatRevision} />}
             ListEmptyComponent={
               <EmptyStateCard
                 scene="empty-search"
@@ -268,6 +295,7 @@ export default function WorkoutScreen() {
       <SetBlockPerform
         onLogged={(rows, latest) => {
           setsRevision.current += 1;
+          setHeatRevision((current) => current + 1);
           setSets([...rows].reverse());
           if (latest?.prBadge) setPrToast(latest.prBadge);
         }}
@@ -338,6 +366,12 @@ const styles = StyleSheet.create({
   setsTitle: {
     paddingHorizontal: Spacing.one,
   },
+  summaryTitle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: Spacing.two,
+  },
   setRow: {
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
@@ -369,3 +403,17 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
   },
 });
+
+function asCatalogExercise(exercise: CustomExercise): MasterExercise {
+  return {
+    id: exercise.localId,
+    slug: exercise.id,
+    name: exercise.name,
+    equipment: customEquipmentLabel(exercise.equipment),
+    primary_muscles: exercise.shares.map((share) => customMuscleLabel(share.muscleId)),
+    default_rep_min: 8,
+    default_rep_max: 12,
+  };
+}
+
+export default withScreenBoundary(WorkoutScreen);

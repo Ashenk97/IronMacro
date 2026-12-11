@@ -4,6 +4,7 @@ import {
   aggregateGroceryList,
   groupGroceryByAisle,
   isSupabaseConfigured,
+  remoteIsNewer,
   type AggregatedGroceryNeed,
   type GroceryAisle,
   type PantryStock,
@@ -25,6 +26,7 @@ export interface GroceryListItemRow {
   displayQuantity: string;
   checked: boolean;
   sortOrder: number;
+  updatedAt: string | null;
 }
 
 export interface ActiveGroceryList {
@@ -49,7 +51,7 @@ interface GroceryClient {
     on(
       event: "postgres_changes",
       filter: Record<string, string>,
-      callback: () => void,
+      callback: (payload: RealtimeChange) => void,
     ): { subscribe(): unknown };
   };
   removeChannel(channel: unknown): Promise<unknown>;
@@ -108,6 +110,7 @@ interface ItemRow {
   display_quantity: string;
   checked: boolean;
   sort_order: number;
+  updated_at?: string | null;
 }
 
 export function recipesToBatches(
@@ -181,7 +184,7 @@ export async function loadActiveGroceryList(): Promise<{
     const { data: items, error: itemError } = await db
       .from("grocery_list_items")
       .select(
-        "id,list_id,food_id,name,aisle,quantity_metric,metric_unit,pantry_metric,display_quantity,checked,sort_order",
+        "id,list_id,food_id,name,aisle,quantity_metric,metric_unit,pantry_metric,display_quantity,checked,sort_order,updated_at",
       )
       .eq("list_id", list.id)
       .eq("profile_id", auth.user.id)
@@ -259,6 +262,8 @@ export async function setGroceryItemChecked(itemId: number, checked: boolean): P
   if (error) throw new Error(error.message);
 }
 
+const itemUpdatedAt = new Map<number, string>();
+
 export function subscribeGroceryItems(listId: number, onChange: () => void): () => void {
   if (!configured()) return () => undefined;
   const db = tables();
@@ -272,7 +277,10 @@ export function subscribeGroceryItems(listId: number, onChange: () => void): () 
         table: "grocery_list_items",
         filter: `list_id=eq.${listId}`,
       },
-      () => onChange(),
+      (payload) => {
+        if (!acceptRealtimeRow(payload)) return;
+        onChange();
+      },
     )
     .subscribe();
 
@@ -301,7 +309,7 @@ export function aisleGroupsFromItems(items: readonly GroceryListItemRow[]) {
 }
 
 function toItem(row: ItemRow): GroceryListItemRow {
-  return {
+  const item: GroceryListItemRow = {
     id: Number(row.id),
     listId: Number(row.list_id),
     foodId: row.food_id == null ? null : Number(row.food_id),
@@ -313,7 +321,28 @@ function toItem(row: ItemRow): GroceryListItemRow {
     displayQuantity: row.display_quantity,
     checked: row.checked === true,
     sortOrder: Number(row.sort_order),
+    updatedAt: typeof row.updated_at === "string" ? row.updated_at : null,
   };
+  if (item.updatedAt) itemUpdatedAt.set(item.id, item.updatedAt);
+  return item;
+}
+
+interface RealtimeChange {
+  eventType?: string;
+  new?: Record<string, unknown>;
+  old?: Record<string, unknown>;
+}
+
+function acceptRealtimeRow(payload: RealtimeChange): boolean {
+  const deleted = payload.eventType === "DELETE";
+  const row = deleted ? payload.old : payload.new;
+  const id = Number(row?.id);
+  const remote = typeof row?.updated_at === "string" ? row.updated_at : null;
+  const local = Number.isInteger(id) ? (itemUpdatedAt.get(id) ?? null) : null;
+  if (deleted) return !remoteIsNewer(local, remote);
+  if (!remoteIsNewer(remote, local)) return false;
+  if (Number.isInteger(id) && remote) itemUpdatedAt.set(id, remote);
+  return true;
 }
 
 function tables(): GroceryClient {

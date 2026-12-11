@@ -1,10 +1,11 @@
+import { documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CatalogSearch } from "@/components/catalog-search";
 
 export const metadata: Metadata = {
-  title: "Search · IronMacro",
+  title: documentTitle("Search"),
   description: "Search exercises, raw ingredients, branded foods, and your recipes.",
 };
 

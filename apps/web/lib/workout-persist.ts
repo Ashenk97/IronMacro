@@ -7,8 +7,12 @@ import {
   type PrType,
 } from "@ironmacro/db";
 
-import { createClient } from "@/lib/supabase/client";
+import { rememberCustomSet } from "@/lib/custom-exercises";
 import { localDateISO } from "@/lib/nutrition";
+import { isRetryableOffline } from "@/lib/offline/mutations";
+import { browserOnline } from "@/lib/offline/network";
+import { enqueueMutation } from "@/lib/offline/queue";
+import { createClient } from "@/lib/supabase/client";
 
 export interface PersistWorkoutSetInput {
   exerciseId: number;
@@ -114,12 +118,52 @@ export async function persistWorkoutSet(
     };
   }
 
+  if (!browserOnline()) {
+    await enqueueMutation({ kind: "workout-set", input });
+    return { saved: true, notice: null, isPr: false, prType: null, badge: null };
+  }
+
+  try {
+    return await commitWorkoutSet(input);
+  } catch (error) {
+    if (!isRetryableOffline(error, browserOnline())) {
+      return {
+        saved: false,
+        notice: error instanceof Error ? error.message : "Could not sync that set.",
+        isPr: false,
+        prType: null,
+        badge: null,
+      };
+    }
+    await enqueueMutation({ kind: "workout-set", input });
+    return { saved: true, notice: null, isPr: false, prType: null, badge: null };
+  }
+}
+
+export async function commitWorkoutSet(
+  input: PersistWorkoutSetInput,
+): Promise<PersistWorkoutSetResult> {
   try {
     const db = createClient() as unknown as PersistTables;
     const { data: auth, error: authError } = await db.auth.getUser();
+    if (input.exerciseId < 0) {
+      const message = await rememberCustomSet(input.exerciseId, {
+        performedOn: localDateISO(),
+        weightKg: input.weightKg,
+        reps: input.reps,
+        setKind: input.setKind,
+      });
+      if (message) {
+        if (isRetryableOffline(new Error(message), browserOnline())) throw new Error(message);
+        return { saved: false, notice: message, isPr: false, prType: null, badge: null };
+      }
+      return { saved: true, notice: null, isPr: false, prType: null, badge: null };
+    }
+
     const userId = practiceActorId(auth.user?.id ?? null);
     if (!userId) {
       if (authError && authError.name !== "AuthSessionMissingError") {
+        if (isRetryableOffline(authError, browserOnline())) throw authError;
         throw new Error(authError.message);
       }
       return {
@@ -174,6 +218,7 @@ export async function persistWorkoutSet(
       badge: pr.badge,
     };
   } catch (error) {
+    if (isRetryableOffline(error, browserOnline())) throw error;
     return {
       saved: false,
       notice: error instanceof Error ? error.message : "Could not sync that set.",

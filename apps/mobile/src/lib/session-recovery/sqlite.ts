@@ -1,5 +1,6 @@
 import * as SQLite from "expo-sqlite";
 
+import { tuneSqliteConnection } from "../sqlite-init.ts";
 import { openOutboxStore, type OutboxStore, type SqlExecutor, type SqlValue } from "./store.ts";
 
 let opening: Promise<OutboxStore> | null = null;
@@ -14,11 +15,7 @@ export function openSqliteOutbox(): Promise<OutboxStore> {
 
 async function openDatabase(): Promise<OutboxStore> {
   const database = await SQLite.openDatabaseAsync("ironmacro-session.db");
-  try {
-    await database.execAsync("pragma journal_mode = wal;");
-  } catch {
-    // Web SQLite does not accept WAL. The default journal still persists the queue.
-  }
+  await tuneSqliteConnection(database);
   return openOutboxStore(createExecutor(database));
 }
 

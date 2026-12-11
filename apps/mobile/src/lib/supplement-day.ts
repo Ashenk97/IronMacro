@@ -43,10 +43,12 @@ async function writeTaken(day: string, taken: Set<string>): Promise<void> {
   if (useSandbox.getState().isSandboxMode) {
     sandboxReplaceTaken(day, [...taken]);
     publish(day, taken);
-    return;
+  } else {
+    await AsyncStorage.setItem(storageKey(day), JSON.stringify([...taken]));
+    publish(day, taken);
   }
-  await AsyncStorage.setItem(storageKey(day), JSON.stringify([...taken]));
-  publish(day, taken);
+  const { refreshHomeWidgets } = await import("@/lib/widgets/refresh");
+  void refreshHomeWidgets();
 }
 
 export async function toggleSupplementTaken(slug: string, day = localDateISO()): Promise<boolean> {

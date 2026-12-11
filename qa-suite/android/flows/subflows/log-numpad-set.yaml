@@ -1,0 +1,6 @@
+appId: com.ironmacro.app
+---
+# Default reps are 8. These two keys fill the weight field.
+- tapOn: "6"
+- tapOn: "0"
+- tapOn: "Add set"

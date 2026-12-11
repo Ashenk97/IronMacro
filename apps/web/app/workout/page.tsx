@@ -1,11 +1,13 @@
+import { brand, documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CustomExerciseCreator } from "@/components/custom-exercise-creator";
 import { SetBlockLoggerLoader } from "@/components/set-block-logger-loader";
 import { TourHelpButton } from "@/components/tour/tour-help-button";
 
 export const metadata: Metadata = {
-  title: "Workout log · IronMacro",
+  title: documentTitle("Workout log"),
   description: "Bracket exercises into supersets and drop-sets, then log each set before the rest timer.",
 };
 
@@ -28,7 +30,7 @@ export default function WorkoutPage() {
       </div>
       <header className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
-        <p className="text-meta text-muted-foreground">IronMacro</p>
+        <p className="text-meta text-muted-foreground">{brand.name}</p>
         <h1 className="text-page-title">Workout log</h1>
         <p id="superset-group" className="max-w-2xl text-muted-foreground">
           Drag exercises into one set block to bracket a superset. While that block is running, the
@@ -36,7 +38,10 @@ export default function WorkoutPage() {
           is logged. A drop-set stays on one exercise until you finish the drops.
         </p>
         </div>
-        <TourHelpButton tourId="tour_superset_grouping" />
+        <div className="flex flex-col items-end gap-2">
+          <TourHelpButton tourId="tour_superset_grouping" />
+          <CustomExerciseCreator />
+        </div>
       </header>
       <SetBlockLoggerLoader />
     </main>

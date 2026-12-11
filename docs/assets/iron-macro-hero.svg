@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="heroTitle heroDesc">
+  <title id="heroTitle">Iron Macro</title>
+  <desc id="heroDesc">Interlocking plate monogram, product title, and a live telemetry line over a blueprint grid.</desc>
+  <style><![CDATA[
+    @keyframes live-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.28; }
+    }
+    @keyframes live-ring {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 0.08; }
+    }
+    @keyframes blueprint-scan {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: -8640; }
+    }
+    .live-dot { animation: live-pulse 1.6s ease-in-out infinite; }
+    .live-ring { animation: live-ring 1.6s ease-in-out infinite; }
+    .scanline {
+      stroke: #3B82F6;
+      stroke-width: 1.5;
+      fill: none;
+      stroke-linecap: butt;
+      stroke-dasharray: 160 8480;
+      animation: blueprint-scan 6.5s linear infinite;
+    }
+  ]]></style>
+  <rect width="1200" height="320" fill="#000000"/>
+  <defs>
+    <pattern id="hero-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#18181B" stroke-width="1"/>
+    </pattern>
+    <mask id="iron-macro-hero" maskUnits="userSpaceOnUse">
+      <rect width="64" height="40" fill="#fff"/>
+      <path d="M34.12 13V27" stroke="#000" stroke-width="4.5" stroke-linecap="butt"/>
+    </mask>
+  </defs>
+  <rect width="1200" height="320" fill="url(#hero-grid)"/>
+  <path class="scanline" d="M0 40H1200V80H0V120H1200V160H0V200H1200V240H0V280H1200"/>
+  <g transform="translate(72 76) scale(4.2)" fill="none" stroke="#FAFAFA" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M22 6L34.12 13L34.12 27L22 34L9.88 27L9.88 13Z"/>
+    <path d="M22 15.5L25.9 17.75L25.9 22.25L22 24.5L18.1 22.25L18.1 17.75Z"/>
+    <g mask="url(#iron-macro-hero)">
+      <path d="M40 6L52.12 13L52.12 27L40 34L27.88 27L27.88 13Z"/>
+      <path d="M40 15.5L43.9 17.75L43.9 22.25L40 24.5L36.1 22.25L36.1 17.75Z"/>
+    </g>
+  </g>
+  <text x="392" y="158" fill="#FAFAFA" font-family="Plus Jakarta Sans, sans-serif" font-size="68" font-weight="700" letter-spacing="8">IRON MACRO</text>
+  <circle class="live-ring" cx="404" cy="206" r="9" fill="#3B82F6"/>
+  <circle class="live-dot" cx="404" cy="206" r="4.5" fill="#3B82F6"/>
+  <text x="424" y="212" fill="#A1A1AA" font-family="Plus Jakarta Sans, sans-serif" font-size="16" font-weight="600" letter-spacing="2.4">STANDALONE · ZERO AI · WEB PWA + ANDROID</text>
+</svg>

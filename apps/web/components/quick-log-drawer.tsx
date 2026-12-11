@@ -78,7 +78,7 @@ export function QuickLogDrawer({
           </div>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-8">
-          {tab === "set" ? <SetTab /> : null}
+          {tab === "set" ? <SetTab active={open} /> : null}
           {tab === "meal" ? <MealTab active={open} /> : null}
           {tab === "supps" ? <SuppsTab active={open} /> : null}
         </div>
@@ -87,7 +87,7 @@ export function QuickLogDrawer({
   );
 }
 
-function SetTab() {
+function SetTab({ active }: { active: boolean }) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<ExerciseChoice[]>([]);
   const [exercise, setExercise] = useState<ExerciseChoice | null>(null);
@@ -95,6 +95,11 @@ function SetTab() {
   const [reps, setReps] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!active) return;
+    document.getElementById("pwa-quick-log-exercise")?.focus();
+  }, [active]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -152,6 +157,8 @@ function SetTab() {
       <label className="flex flex-col gap-1.5">
         <span className="font-mono text-[10px] tracking-[0.14em] text-zinc-500 uppercase">Exercise</span>
         <Input
+          id="pwa-quick-log-exercise"
+          aria-label="Exercise"
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);

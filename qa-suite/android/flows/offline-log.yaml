@@ -1,0 +1,38 @@
+appId: com.ironmacro.app
+name: Log a set while Android is offline
+tags:
+  - android
+  - offline
+---
+# TEST_RUN_ID and QA_NOTE are injected by android/runners/run-flow.ts.
+# The id is an Android intent extra so this run cannot share state with another device session.
+- launchApp:
+    clearState: false
+    arguments:
+      testRunId: ${TEST_RUN_ID}
+      qaNote: ${QA_NOTE}
+- setAirplaneMode: enabled
+- tapOn: Log
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 30000
+- tapOn: "Search exercises"
+- inputText: Bench
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Bench Press"
+    timeout: 20000
+- tapOn: "Bench Press"
+- scrollUntilVisible:
+    element: "Add set"
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+- tapOn: "6"
+- tapOn: "0"
+- tapOn: "Add set"
+- extendedWaitUntil:
+    visible:
+      id: workout-sync-status
+    timeout: 10000
+- assertVisible: "Saved on this device\\..*back online\\."

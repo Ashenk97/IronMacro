@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
-import { collectExercises, collectIngredients, normalizeIngredient } from "./remote.ts";
+import { collectBarcodedFoods, collectExercises, collectIngredients, normalizeIngredient } from "./remote.ts";
 import { openCatalogStore } from "./store.ts";
 import { CATALOG_CACHE_LIMIT } from "./types.ts";
 import type { SqlExecutor, SqlValue } from "../workout-sync/store.ts";
@@ -228,6 +228,124 @@ test("exercise and ingredient downloads stop at 5000 rows", async () => {
     }),
     null,
   );
+});
+
+test("barcode foods stay in their own index and match UPC-A or EAN-13", async () => {
+  const store = await memoryCatalog();
+  const written = await store.replaceBarcodes([
+    {
+      id: 4,
+      barcode: " 012345678905 ",
+      name: "Greek yogurt",
+      brand: "Olympia",
+      servingSize: 150,
+      servingUnit: "g",
+      calories: 130,
+      protein: 15,
+      carbs: 6,
+      fat: 4,
+    },
+    {
+      id: 5,
+      barcode: "not-a-code",
+      name: "Skipped",
+      brand: null,
+      servingSize: 1,
+      servingUnit: "g",
+      calories: 1,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+    },
+  ]);
+  assert.equal(written, 1);
+  const byUpc = await store.findByBarcode("012345678905");
+  const byEan = await store.findByBarcode("0012345678905");
+  assert.equal(byUpc?.name, "Greek yogurt");
+  assert.equal(byUpc?.brand, "Olympia");
+  assert.equal(byEan?.id, 4);
+  assert.equal(await store.findByBarcode("999"), null);
+
+  await store.upsertBarcode({
+    id: 9,
+    barcode: "1234567890128",
+    name: "Oat milk",
+    brand: null,
+    servingSize: 240,
+    servingUnit: "ml",
+    calories: 120,
+    protein: 3,
+    carbs: 16,
+    fat: 5,
+  });
+  const milk = await store.findByBarcode("1234567890128");
+  assert.equal(milk?.brand, null);
+  assert.equal(milk?.name, "Oat milk");
+  const stillThere = await store.findByBarcode("012345678905");
+  assert.equal(stillThere?.id, 4);
+});
+
+test("the barcode download keeps branded foods and drops rows without a code", async () => {
+  const foods = await collectBarcodedFoods(
+    {
+      from() {
+        return {
+          select() {
+            return {
+              not(column: string, operator: string, value: null) {
+                assert.equal(column, "barcode");
+                assert.equal(operator, "is");
+                assert.equal(value, null);
+                return {
+                  order() {
+                    return {
+                      range() {
+                        return Promise.resolve({
+                          data: [
+                            {
+                              id: 4,
+                              name: "Greek yogurt",
+                              brand: "Olympia",
+                              barcode: "012345678905",
+                              serving_size: 150,
+                              serving_unit: "g",
+                              calories_kcal: 130,
+                              protein_g: 15,
+                              carbs_g: 6,
+                              fat_g: 4,
+                            },
+                            {
+                              id: 1,
+                              name: "Oats",
+                              brand: null,
+                              barcode: null,
+                              serving_size: 100,
+                              serving_unit: "g",
+                              calories_kcal: 389,
+                              protein_g: 13,
+                              carbs_g: 66,
+                              fat_g: 7,
+                            },
+                          ],
+                          error: null,
+                        });
+                      },
+                    };
+                  },
+                };
+              },
+            };
+          },
+        };
+      },
+    },
+    { pageSize: 50, limit: 10 },
+  );
+  assert.deepEqual(
+    foods.map((food) => food.name),
+    ["Greek yogurt"],
+  );
+  assert.equal(foods[0]?.brand, "Olympia");
 });
 
 async function memoryCatalog() {

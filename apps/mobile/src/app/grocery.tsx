@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { withScreenBoundary } from "@/components/screen-boundary";
 import { ScreenHeading } from "@/components/tour/screen-heading";
 import { Typography } from "@/components/typography";
-import { elevatedSurface, Spacing } from "@/constants/theme";
+import { BottomTabInset, elevatedSurface, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { lightImpact } from "@/lib/haptics";
 import {
@@ -42,7 +43,7 @@ const DEMO_RECIPES: GroceryRecipe[] = [
   },
 ];
 
-export default function GroceryScreen() {
+function GroceryScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [recipes, setRecipes] = useState<GroceryRecipe[]>(DEMO_RECIPES);
@@ -125,7 +126,7 @@ export default function GroceryScreen() {
       style={{ backgroundColor: theme.background }}
       contentContainerStyle={[
         styles.page,
-        { paddingTop: insets.top + Spacing.four, paddingBottom: insets.bottom + Spacing.six },
+        { paddingTop: insets.top + Spacing.four, paddingBottom: insets.bottom + BottomTabInset + Spacing.four },
       ]}
     >
       <ScreenHeading>
@@ -294,3 +295,5 @@ const styles = StyleSheet.create({
     flex: 1,
   },
 });
+
+export default withScreenBoundary(GroceryScreen);

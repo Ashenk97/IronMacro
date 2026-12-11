@@ -30,6 +30,20 @@ export interface CatalogIngredientInput {
   fat: number;
 }
 
+/** One master_foods row keyed by its UPC or EAN, cached for offline scans. */
+export interface BarcodedFood {
+  id: number;
+  barcode: string;
+  name: string;
+  brand: string | null;
+  servingSize: number;
+  servingUnit: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
 export interface CatalogCounts {
   exercises: number;
   ingredients: number;

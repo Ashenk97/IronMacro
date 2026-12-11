@@ -1,0 +1,12 @@
+appId: com.ironmacro.app
+name: Open search so the catalog database exists
+tags:
+  - android
+  - barcode
+---
+- launchApp:
+    clearState: false
+- tapOn: Search
+- extendedWaitUntil:
+    visible: "Search exercises and ingredients"
+    timeout: 20000

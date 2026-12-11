@@ -2,8 +2,12 @@ import {
   estimatedOneRepMax,
   horizonWindow,
   isSupabaseConfigured,
+  missingCustomExerciseSets,
   practiceActorId,
-  trackedRegionsFor,
+  readCustomExercises,
+  setTouchesMuscle,
+  stampCustomExercises,
+  type HeatmapSet,
   type PrType,
   type TimeHorizon,
   type TrackedMuscleId,
@@ -70,6 +74,13 @@ interface TrainingTables {
   from(table: "workout_sets"): { select(columns: string): Filter<SetRow[]> };
   from(table: "master_exercises"): { select(columns: string): Filter<ExerciseRow[]> };
   from(table: "meal_logs"): { select(columns: string): Filter<MealRow[]> };
+  from(table: "profiles"): {
+    select(columns: "preferences"): {
+      eq(column: "id", value: string): {
+        maybeSingle(): PromiseLike<QueryResult<{ preferences: unknown }>>;
+      };
+    };
+  };
 }
 
 interface LogRow {
@@ -146,13 +157,20 @@ export async function loadDashboardTraining(
     const setStart =
       window.start == null ? "2000-01-01" : window.start < landmarkFloor ? window.start : landmarkFloor;
     const macroStart = window.start ?? "2000-01-01";
-    const [sets, macros] = await Promise.all([
+    const [sets, macros, preferences] = await Promise.all([
       fetchSets(db, userId, setStart, window.end),
       fetchMacroAverage(db, userId, macroStart, window.end),
+      loadTrainingPreferences(db, userId),
     ]);
+    const custom = readCustomExercises(preferences);
+    const stamped = stampCustomExercises(sets, custom);
+    const withCustom = [
+      ...stamped,
+      ...missingCustomExerciseSets(stamped, custom).map(customSetRow),
+    ];
 
     return {
-      sets,
+      sets: withCustom,
       macros,
       configured: true,
       signedIn: true,
@@ -178,7 +196,7 @@ export function setsTargetingMuscle(
   muscle: TrackedMuscleId | null,
 ): DashboardTrainingSet[] {
   if (!muscle) return [...sets];
-  return sets.filter((set) => trackedRegionsFor(set.muscles).includes(muscle));
+  return sets.filter((set) => setTouchesMuscle(set, muscle));
 }
 
 export function bestEstimatedOneRepMax(
@@ -342,6 +360,29 @@ function chunks(ids: readonly number[]): number[][] {
     groups.push(ids.slice(index, index + ID_CHUNK));
   }
   return groups;
+}
+
+async function loadTrainingPreferences(db: TrainingTables, userId: string): Promise<unknown> {
+  const { data, error } = await db.from("profiles").select("preferences").eq("id", userId).maybeSingle();
+  if (error) return {};
+  return data?.preferences ?? {};
+}
+
+function customSetRow(set: HeatmapSet, index: number): DashboardTrainingSet {
+  return {
+    id: -1_000_000 - index,
+    performedOn: set.performedOn,
+    weightKg: set.weightKg,
+    reps: set.reps,
+    setKind: set.setKind,
+    muscles: set.muscles,
+    contributions: set.contributions,
+    exerciseId: set.exerciseId ?? 0,
+    exerciseName: set.exerciseName ?? "Custom exercise",
+    isPr: false,
+    prType: null,
+    createdAt: `${set.performedOn}T00:00:00.000Z`,
+  };
 }
 
 async function currentUserId(db: TrainingTables): Promise<string | null> {

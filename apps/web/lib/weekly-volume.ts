@@ -10,6 +10,9 @@ export interface VolumeSet {
   reps: number;
   setKind: string;
   muscles: readonly string[];
+  contributions?: readonly { muscle: string; percent: number }[];
+  exerciseId?: number;
+  exerciseName?: string;
 }
 
 export interface VolumeWeek {

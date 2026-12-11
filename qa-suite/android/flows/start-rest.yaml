@@ -1,0 +1,23 @@
+appId: com.ironmacro.app
+name: Start the rest timer so the notification is scheduled
+tags:
+  - android
+  - notification
+---
+- launchApp:
+    clearState: false
+- tapOn: Log
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 30000
+- runFlow:
+    file: subflows/add-catalog-exercise.yaml
+    env:
+      EXERCISE_QUERY: Bench
+      EXERCISE_NAME: Bench Press
+- runFlow: subflows/log-numpad-set.yaml
+- tapOn: "Start rest"
+- assertVisible: "Rest is running\\."
+- tapOn:
+    text: "Allow"
+    optional: true

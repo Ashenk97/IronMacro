@@ -1,0 +1,36 @@
+appId: com.ironmacro.app
+name: Start blank dismisses the importer and leaves the batch grid empty
+tags:
+  - android
+  - starter-templates
+---
+# Signed-in build whose core tour has not been finished and whose
+# workout_templates and user_recipes tables are empty.
+- launchApp:
+    clearState: false
+- tapOn: Command
+- extendedWaitUntil:
+    visible: Numpad
+    timeout: 30000
+- tapOn: Next
+- extendedWaitUntil:
+    visible: "Rest timer"
+    timeout: 20000
+- tapOn: Next
+- extendedWaitUntil:
+    visible: Supplements
+    timeout: 20000
+- tapOn: Next
+- extendedWaitUntil:
+    visible: Search
+    timeout: 20000
+- tapOn: Next
+- extendedWaitUntil:
+    visible: "Starter templates"
+    timeout: 20000
+- tapOn: "START BLANK"
+- assertNotVisible: "STARTER TEMPLATES LOADED"
+- assertNotVisible: "IMPORT SELECTED TEMPLATES"
+- tapOn: Fuel
+- assertNotVisible: "5 JARS · OVERNIGHT OATS · PER-JAR MACROS"
+- assertNotVisible: "Rolled Oats"

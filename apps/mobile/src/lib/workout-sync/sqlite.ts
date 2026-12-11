@@ -1,5 +1,6 @@
 import * as SQLite from "expo-sqlite";
 
+import { tuneSqliteConnection } from "../sqlite-init.ts";
 import { openWorkoutStore, type SqlExecutor, type SqlValue, type WorkoutStore } from "./store.ts";
 
 let opening: Promise<WorkoutStore> | null = null;
@@ -11,11 +12,7 @@ export function openSqliteWorkoutStore(): Promise<WorkoutStore> {
 
 async function openDatabase(): Promise<WorkoutStore> {
   const database = await SQLite.openDatabaseAsync("ironmacro-workouts.db");
-  try {
-    await database.execAsync("pragma journal_mode = wal;");
-  } catch {
-    // Web SQLite does not accept WAL. The default journal still persists the log.
-  }
+  await tuneSqliteConnection(database);
   return openWorkoutStore(createExecutor(database));
 }
 

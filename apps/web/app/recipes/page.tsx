@@ -1,10 +1,11 @@
+import { documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { RecipeBuilder } from "@/components/recipe-builder";
 
 export const metadata: Metadata = {
-  title: "Recipe builder · IronMacro",
+  title: documentTitle("Recipe builder"),
   description: "Build a recipe from catalog foods and save the aggregated macros.",
 };
 

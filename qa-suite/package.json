@@ -1,0 +1,23 @@
+{
+  "name": "@ironmacro/qa-suite",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Standalone QA automation for IronMacro web, desktop PWA, and Android. iOS is not a target.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run --config unit/vitest.config.ts",
+    "test:web": "playwright test --config web-pwa/playwright.config.ts --project=web",
+    "test:pwa": "playwright test --config web-pwa/playwright.config.ts --project=desktop-pwa",
+    "test:e2e": "playwright test --config web-pwa/playwright.config.ts",
+    "test:android": "node --experimental-strip-types android/runners/run-flow.ts",
+    "report": "allure generate allure-results --clean -o allure-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "allure-playwright": "^3.4.5",
+    "allure-vitest": "^3.4.5",
+    "typescript": "6.0.3",
+    "vitest": "^3.2.4"
+  }
+}

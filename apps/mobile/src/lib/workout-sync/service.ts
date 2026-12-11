@@ -15,7 +15,8 @@ import { parseLegacySession } from "./legacy.ts";
 import { createSupabaseRestTransport } from "./rest.ts";
 import { openSqliteWorkoutStore } from "./sqlite.ts";
 import { connectionWasRestored, deviceIsOnline } from "./status.ts";
-import type { StoredSet, WorkoutStore } from "./store.ts";
+import type { RemoteSession, RemoteSet, StoredSet, WorkoutStore } from "./store.ts";
+import { forgetCustomSet, rememberCustomSet } from "@/lib/custom-exercises";
 import { supabase } from "@/lib/supabase";
 
 const LEGACY_SESSION_KEY = "ironmacro.workout-session";
@@ -30,6 +31,7 @@ export interface LoggedSet {
   isPr: boolean;
   prType: "weight" | "reps" | "volume" | "e1rm" | null;
   prBadge: string | null;
+  setKind?: "working" | "dropset";
 }
 
 export interface SaveWorkoutSetInput {
@@ -75,11 +77,20 @@ export function saveWorkoutSet(input: SaveWorkoutSetInput): Promise<SavedWorkout
   }
   const saved = serialized(async () => {
     const store = await readyStore();
+    const performedOn = localDateISO();
     const row = await store.saveSet({
       ...input,
-      performedOn: localDateISO(),
+      performedOn,
       now: new Date(),
     });
+    if (input.exerciseId < 0) {
+      await rememberCustomSet(input.exerciseId, {
+        performedOn,
+        weightKg: row.weightKg,
+        reps: row.reps,
+        setKind: row.setKind,
+      });
+    }
     const report = await snapshot(store, statusAfterLocalSave());
     return { set: toLoggedSet(row), report };
   });
@@ -94,7 +105,17 @@ export function deleteWorkoutSet(localId: string): Promise<void> {
   }
   const removed = serialized(async () => {
     const store = await readyStore();
+    const existing = await store.setByLocalId(localId);
+    const session = existing ? await store.sessionByLocalId(existing.sessionLocalId) : null;
     await store.removeSet(localId);
+    if (existing && session && existing.exerciseId < 0) {
+      await forgetCustomSet(existing.exerciseId, {
+        performedOn: session.performedOn,
+        weightKg: existing.weightKg,
+        reps: existing.reps,
+        setKind: existing.setKind,
+      });
+    }
   });
   void removed.then(() => syncQueuedWorkouts());
   return removed;
@@ -127,6 +148,7 @@ export function startWorkoutSync(listener?: (report: SyncReport) => void): () =>
   if (listener) listeners.add(listener);
   if (!watching) {
     watching = true;
+    void readyStore().then((store) => watchRemoteWorkouts(store));
     Network.addNetworkStateListener((state) => {
       const online = deviceIsOnline(state);
       const restored = connectionWasRestored(lastOnline, online);
@@ -143,6 +165,107 @@ export function startWorkoutSync(listener?: (report: SyncReport) => void): () =>
   void syncQueuedWorkouts();
   return () => {
     if (listener) listeners.delete(listener);
+  };
+}
+
+function watchRemoteWorkouts(store: WorkoutStore): void {
+  const client = supabase as RealtimeClient | null;
+  if (!client) return;
+  client
+    .channel("ironmacro-workout-lww")
+    .on("postgres_changes", { event: "*", schema: "public", table: "workout_logs" }, (payload) => {
+      const session = remoteSession(payload);
+      if (!session) return;
+      void serialized(async () => {
+        const result = await store.applyRemoteSession(session);
+        if (result === "applied") await snapshot(store, "synced").then(publish);
+      });
+    })
+    .on("postgres_changes", { event: "*", schema: "public", table: "workout_sets" }, (payload) => {
+      const set = remoteSet(payload);
+      if (!set) return;
+      void serialized(async () => {
+        const result = await store.applyRemoteSet(set);
+        if (result === "applied") await snapshot(store, "synced").then(publish);
+      });
+    })
+    .subscribe();
+}
+
+function remoteSession(payload: RealtimePayload): RemoteSession | null {
+  const row = payload.eventType === "DELETE" ? null : recordOf(payload.new);
+  if (!row) return null;
+  const remoteId = Number(row.id);
+  const performedOn = typeof row.performed_on === "string" ? row.performed_on : "";
+  const startedAt = typeof row.started_at === "string" ? row.started_at : "";
+  const updatedAt = typeof row.updated_at === "string" ? row.updated_at : "";
+  if (!Number.isInteger(remoteId) || !performedOn || !startedAt || !updatedAt) return null;
+  return {
+    remoteId,
+    performedOn,
+    startedAt,
+    title: typeof row.title === "string" ? row.title : null,
+    updatedAt,
+  };
+}
+
+function remoteSet(payload: RealtimePayload): RemoteSet | null {
+  const row = payload.eventType === "DELETE" ? null : recordOf(payload.new);
+  if (!row) return null;
+  const remoteId = Number(row.id);
+  const workoutLogId = Number(row.workout_log_id);
+  const exerciseId = Number(row.master_exercise_id);
+  const setNumber = Number(row.set_number);
+  const weightKg = Number(row.weight_kg);
+  const reps = Number(row.reps);
+  const updatedAt = typeof row.updated_at === "string" ? row.updated_at : "";
+  if (
+    !Number.isInteger(remoteId) ||
+    !Number.isInteger(workoutLogId) ||
+    !Number.isInteger(exerciseId) ||
+    !Number.isInteger(setNumber) ||
+    !Number.isFinite(weightKg) ||
+    !Number.isInteger(reps) ||
+    !updatedAt
+  ) {
+    return null;
+  }
+  return {
+    remoteId,
+    workoutLogId,
+    exerciseId,
+    setNumber,
+    weightKg,
+    reps,
+    setKind: row.set_kind === "dropset" ? "dropset" : "working",
+    updatedAt,
+  };
+}
+
+function recordOf(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object") return null;
+  return value as Record<string, unknown>;
+}
+
+interface RealtimePayload {
+  eventType: string;
+  new: unknown;
+  old: unknown;
+}
+
+interface RealtimeClient {
+  channel(name: string): {
+    on(
+      event: "postgres_changes",
+      filter: Record<string, string>,
+      callback: (payload: RealtimePayload) => void,
+    ): {
+      on(
+        event: "postgres_changes",
+        filter: Record<string, string>,
+        callback: (payload: RealtimePayload) => void,
+      ): { subscribe(): unknown };
+    };
   };
 }
 
@@ -255,6 +378,7 @@ function toLoggedSet(row: StoredSet): LoggedSet {
     isPr: row.isPr,
     prType: row.prType,
     prBadge: row.isPr && row.prType ? formatPrBadge(row.prType, row.reps) : null,
+    setKind: row.setKind,
   };
 }
 

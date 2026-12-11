@@ -1,0 +1,10 @@
+appId: com.ironmacro.app
+---
+- tapOn: "Search exercises"
+- eraseText: 40
+- inputText: ${EXERCISE_QUERY}
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ${EXERCISE_NAME}
+    timeout: 20000
+- tapOn: ${EXERCISE_NAME}

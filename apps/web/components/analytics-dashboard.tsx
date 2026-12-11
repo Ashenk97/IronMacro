@@ -1,11 +1,12 @@
 "use client";
 
+import { brand } from "@ironmacro/config";
+import dynamic from "next/dynamic";
 import { useState, type ReactNode } from "react";
 
 import { Measure } from "@/components/measure";
-import { MuscleHeatmap } from "@/components/muscle-heatmap";
 import { PressScale } from "@/components/press-scale";
-import { AnalyticsSkeleton } from "@/components/skeleton";
+import { AnalyticsSkeleton, HeatmapSkeleton } from "@/components/skeleton";
 import { VolumeTrendChart } from "@/components/volume-trend-chart";
 import { useWorkoutVolume } from "@/hooks/use-workout-volume";
 import { formatAmount } from "@/lib/nutrition";
@@ -15,6 +16,11 @@ import {
   toChartSeries,
   weekChange,
 } from "@/lib/weekly-volume";
+
+const MuscleHeatmap = dynamic(
+  () => import("@/components/muscle-heatmap").then((mod) => mod.MuscleHeatmap),
+  { ssr: false, loading: () => <HeatmapSkeleton /> },
+);
 
 export function AnalyticsDashboard() {
   const { ready, weeks, muscles, notice } = useWorkoutVolume();
@@ -29,7 +35,7 @@ export function AnalyticsDashboard() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-6 py-10">
       <header className="flex flex-col gap-2">
-        <p className="text-meta text-muted-foreground">IronMacro</p>
+        <p className="text-meta text-muted-foreground">{brand.name}</p>
         <h1 className="text-page-title">Training volume</h1>
         <p className="max-w-2xl text-muted-foreground">
           Weekly working volume is sets × reps × weight, in kilograms. Each set counts once in the
@@ -38,8 +44,11 @@ export function AnalyticsDashboard() {
         </p>
       </header>
 
-      <MuscleHeatmap />
+      <div id="heatmap">
+        <MuscleHeatmap />
+      </div>
 
+      <div id="programs" className="flex flex-col gap-8">
       {notice ? <p className="text-sm text-muted-foreground">{notice}</p> : null}
 
       {!ready ? (
@@ -77,6 +86,7 @@ export function AnalyticsDashboard() {
           </section>
         </>
       )}
+      </div>
     </main>
   );
 }

@@ -1,0 +1,50 @@
+appId: com.ironmacro.app
+name: Import both starter templates from guides without a second row
+tags:
+  - android
+  - starter-templates
+---
+# Runs after the core tour has already finished. A signed-in profile with
+# empty workout_templates and user_recipes.
+- launchApp:
+    clearState: false
+- tapOn: Command
+- scrollUntilVisible:
+    element:
+      text: "LOAD STARTER TEMPLATES"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "LOAD STARTER TEMPLATES"
+- extendedWaitUntil:
+    visible: "Starter templates"
+    timeout: 20000
+- assertVisible: "HYPERTROPHY PPL SPLIT"
+- assertVisible: "3 DAYS · 15 MOVEMENTS · 8–15 REPS"
+- assertVisible: "5-JAR BATCH MEAL PREP"
+- assertVisible: "5 JARS · OVERNIGHT OATS · PER-JAR MACROS"
+- tapOn: "IMPORT SELECTED TEMPLATES"
+- extendedWaitUntil:
+    visible: "STARTER TEMPLATES LOADED"
+    timeout: 15000
+- tapOn: Fuel
+- extendedWaitUntil:
+    visible: "Rolled Oats"
+    timeout: 20000
+- assertVisible: "5 JARS · OVERNIGHT OATS · PER-JAR MACROS"
+- assertVisible: "50 g"
+- tapOn: Command
+- scrollUntilVisible:
+    element:
+      text: "LOAD STARTER TEMPLATES"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "LOAD STARTER TEMPLATES"
+- tapOn: "IMPORT SELECTED TEMPLATES"
+- extendedWaitUntil:
+    visible: "STARTER TEMPLATES LOADED"
+    timeout: 15000
+- tapOn: Fuel
+- assertVisible: "Rolled Oats"
+- assertVisible:
+    text: "50 g"
+    index: 0

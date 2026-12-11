@@ -1,0 +1,29 @@
+appId: com.ironmacro.app
+name: Start a superset before the radios drop
+tags:
+  - android
+  - workout
+---
+# Signed-in development build with the exercise catalog already cached.
+# Leaves the superset in perform mode. The Node runner cuts wifi and mobile data next.
+- launchApp:
+    clearState: false
+- tapOn: Log
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 30000
+- runFlow:
+    file: subflows/add-catalog-exercise.yaml
+    env:
+      EXERCISE_QUERY: Bench
+      EXERCISE_NAME: Bench Press
+- runFlow:
+    file: subflows/add-catalog-exercise.yaml
+    env:
+      EXERCISE_QUERY: Row
+      EXERCISE_NAME: Barbell Row
+- tapOn: "Group with next"
+- assertVisible: Superset
+- extendedWaitUntil:
+    visible: "Add set"
+    timeout: 15000

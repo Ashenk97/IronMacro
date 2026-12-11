@@ -64,6 +64,21 @@ test("aggregates the past 7 days onto target muscles and paints yellow to red", 
   assert.equal(volume("quadriceps")?.volume, 0);
   assert.equal(volume("chest")?.fill, HEAT_HIGH_COLOR);
   assert.equal(volume("quadriceps")?.fill, HEAT_IDLE);
+  const split = weeklyMuscleVolume(
+    [
+      logged({
+        muscles: ["Upper Chest", "Front Delts"],
+        contributions: [
+          { muscle: "upper-chest", percent: 70 },
+          { muscle: "front-delts", percent: 30 },
+        ],
+      }),
+    ],
+    today,
+  );
+  assert.equal(split.total, 800);
+  assert.equal(split.regions.find((region) => region.id === "chest")?.volume, 560);
+  assert.equal(split.regions.find((region) => region.id === "deltoids")?.volume, 240);
   assert.notEqual(volume("triceps")?.fill, HEAT_HIGH_COLOR);
   assert.notEqual(volume("triceps")?.fill, HEAT_IDLE);
   assert.equal(heatFill(0, heat.max), HEAT_IDLE);

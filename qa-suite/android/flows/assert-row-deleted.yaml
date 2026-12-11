@@ -1,0 +1,9 @@
+appId: com.ironmacro.app
+name: A left drag past 50 percent deletes the set
+tags:
+  - android
+  - gesture
+---
+- extendedWaitUntil:
+    visible: "No sets yet"
+    timeout: 10000

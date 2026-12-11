@@ -1,6 +1,13 @@
-import { hasCompletedTour, MICRO_TOURS } from "@ironmacro/db";
+import {
+  formatStarterStatus,
+  hasCompletedTour,
+  MICRO_TOURS,
+  useStarterTemplates,
+  visibleStarterCounts,
+  type StarterTemplateCounts,
+} from "@ironmacro/db";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { Typography } from "@/components/typography";
@@ -10,6 +17,7 @@ import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useAuth } from "@/lib/auth-context";
 import { loadCompletedTours, resetMicroTours, subscribeCompletedTours } from "@/lib/completed-tours";
+import { loadStarterActivity } from "@/lib/starter-import";
 
 export function TutorialsGuides() {
   const theme = useTheme();
@@ -19,6 +27,17 @@ export function TutorialsGuides() {
   const [completed, setCompleted] = useState<string[]>([]);
   const [available, setAvailable] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [remoteCounts, setRemoteCounts] = useState<StarterTemplateCounts>({ templatesCount: 0, recipesCount: 0 });
+  const split = useStarterTemplates((state) => state.split);
+  const batch = useStarterTemplates((state) => state.batch);
+  const purgePending = useStarterTemplates((state) => state.purgePending);
+  const counts = visibleStarterCounts(
+    remoteCounts,
+    { split: split != null, recipe: batch != null },
+    purgePending,
+  );
+  const readout = formatStarterStatus(counts);
+  const clean = counts.templatesCount + counts.recipesCount === 0;
 
   useEffect(() => {
     let cancelled = false;
@@ -36,6 +55,22 @@ export function TutorialsGuides() {
     };
   }, [signedIn]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void loadStarterActivity().then((activity) => {
+      if (cancelled) return;
+      if (activity.purgePending) {
+        if (!useStarterTemplates.getState().purgePending) useStarterTemplates.setState({ purgePending: true });
+        setRemoteCounts({ templatesCount: 0, recipesCount: 0 });
+        return;
+      }
+      setRemoteCounts(activity.counts);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [split, batch, purgePending, signedIn]);
+
   const anyComplete = MICRO_TOURS.some((tour) => hasCompletedTour(completed, tour.id));
 
   return (
@@ -50,6 +85,27 @@ export function TutorialsGuides() {
             ? "Completion can’t be read from this profile yet."
             : "Sign in to keep completion on your profile. Replay still opens the guide."}
       </ThemedText>
+      <View style={styles.starterRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Load starter templates"
+          onPress={() => useStarterTemplates.getState().openOffer()}
+        >
+          <ThemedText type="small" style={styles.reset}>
+            LOAD STARTER TEMPLATES
+          </ThemedText>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Clean slate"
+          disabled={clean}
+          onPress={() => useStarterTemplates.getState().openCleanSlate()}
+          style={[styles.clean, clean ? styles.cleanDisabled : null]}
+        >
+          <Text style={styles.cleanLabel}>CLEAN SLATE</Text>
+        </Pressable>
+        <Text style={[styles.readout, clean ? styles.readoutClean : null]}>{readout}</Text>
+      </View>
       {MICRO_TOURS.map((tour) => {
         const done = available && hasCompletedTour(completed, tour.id);
         return (
@@ -127,5 +183,36 @@ const styles = StyleSheet.create({
     letterSpacing: 1.4,
     textTransform: "uppercase",
     fontSize: 11,
+  },
+  starterRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  clean: {
+    borderWidth: 1,
+    borderColor: "#27272A",
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+  },
+  cleanDisabled: {
+    opacity: 0.4,
+  },
+  cleanLabel: {
+    color: "#D4D4D8",
+    fontFamily: AppFonts.mono.medium,
+    fontSize: 11,
+    letterSpacing: 1.4,
+  },
+  readout: {
+    color: "#D4D4D8",
+    fontFamily: AppFonts.mono.medium,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    fontVariant: ["tabular-nums"],
+  },
+  readoutClean: {
+    color: "#52525B",
   },
 });

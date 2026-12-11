@@ -1,8 +1,12 @@
-import type { Metadata } from "next";
+import { brand } from "@ironmacro/config";
+import { SerwistProvider } from "@serwist/turbopack/react";
+import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 
-import { AccountBar } from "@/components/account-bar";
+import { AppShell } from "@/components/shell/app-shell";
 import { CommandPalette } from "@/components/command-palette";
+import { OfflineSync } from "@/components/offline-sync";
+import { StarterTemplateModal } from "@/components/starter-template-modal";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TourProvider } from "@/components/tour/tour-provider";
 import { WorkoutResume } from "@/components/workout-resume";
@@ -22,8 +26,29 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "IronMacro",
-  description: "IronMacro web app",
+  applicationName: brand.name,
+  title: brand.name,
+  description: brand.description,
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: brand.name,
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: brand.color.canvas,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -34,14 +59,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
-        <ThemeProvider>
-          <TourProvider>
-            <AccountBar />
-            {children}
-            <WorkoutResume />
-            <CommandPalette />
-          </TourProvider>
-        </ThemeProvider>
+        <SerwistProvider swUrl="/serwist/sw.js" reloadOnOnline={false}>
+          <ThemeProvider>
+            <TourProvider>
+              <AppShell>{children}</AppShell>
+              <WorkoutResume />
+              <CommandPalette />
+              <OfflineSync />
+              <StarterTemplateModal />
+            </TourProvider>
+          </ThemeProvider>
+        </SerwistProvider>
       </body>
     </html>
   );

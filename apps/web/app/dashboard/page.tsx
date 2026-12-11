@@ -1,10 +1,11 @@
+import { documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NutritionDashboard } from "@/components/nutrition-dashboard";
 
 export const metadata: Metadata = {
-  title: "Meal prep · IronMacro",
+  title: documentTitle("Meal prep"),
   description: "Daily meal prep and supplement stack checklist.",
 };
 

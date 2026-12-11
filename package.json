@@ -5,13 +5,24 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
+    "build:web": "turbo build:web",
+    "build:android-apk": "turbo build:android-apk",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck",
-    "test": "pnpm --filter @ironmacro/db test && pnpm --filter @ironmacro/mobile test:sync && pnpm --filter @ironmacro/mobile test:session && pnpm --filter @ironmacro/mobile test:oauth && pnpm --filter @ironmacro/mobile test:catalog && pnpm --filter @ironmacro/mobile test:hint",
-    "ingest:catalogs": "pnpm --filter @ironmacro/db ingest"
+    "test": "pnpm --filter @ironmacro/db test && pnpm --filter @ironmacro/mobile test:sync && pnpm --filter @ironmacro/mobile test:session && pnpm --filter @ironmacro/mobile test:oauth && pnpm --filter @ironmacro/mobile test:catalog && pnpm --filter @ironmacro/mobile test:hint && pnpm --filter @ironmacro/mobile test:shortcuts && pnpm test:rls",
+    "test:rls": "vitest run --config supabase/rls/vitest.config.ts",
+    "ingest:catalogs": "pnpm --filter @ironmacro/db ingest",
+    "docs:sync-qa": "tsx scripts/sync-readme-verification.ts",
+    "preflight": "tsx scripts/preflight-release.ts",
+    "bootstrap:profile": "tsx scripts/bootstrap-my-profile.ts",
+    "db:migrate:prod": "node scripts/db-migrate-prod.mjs",
+    "db:backup": "node scripts/db-backup.mjs"
   },
   "devDependencies": {
+    "allure-vitest": "^3.16.0",
     "turbo": "^2.11.13",
-    "typescript": "6.0.3"
+    "tsx": "^4.20.6",
+    "typescript": "6.0.3",
+    "vitest": "^3.2.4"
   }
 }

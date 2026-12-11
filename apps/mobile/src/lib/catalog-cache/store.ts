@@ -9,9 +9,12 @@ import {
 
 import type { SqlExecutor, SqlValue } from "@/lib/workout-sync/store.ts";
 
+import { CATALOG_NAME_ITEM_TYPE_INDEX } from "../sqlite-init.ts";
 import { formatCatalogNumber, likePattern, searchHaystack, searchTerms } from "./text.ts";
+import { barcodeKeys, normalizeBarcode } from "./barcode.ts";
 import {
   CATALOG_CACHE_LIMIT,
+  type BarcodedFood,
   type CatalogCounts,
   type CatalogExerciseInput,
   type CatalogHit,
@@ -36,6 +39,24 @@ create table if not exists catalog_entries (
 
 create index if not exists catalog_entries_kind_name_idx
   on catalog_entries (kind, name);
+
+${CATALOG_NAME_ITEM_TYPE_INDEX};
+
+create table if not exists master_food_barcodes (
+  barcode text primary key,
+  remote_id integer not null,
+  name text not null,
+  brand text not null default '',
+  serving_size real not null,
+  serving_unit text not null,
+  calories real not null,
+  protein real not null,
+  carbs real not null,
+  fat real not null
+);
+
+create index if not exists master_food_barcodes_remote_idx
+  on master_food_barcodes (remote_id);
 `;
 
 interface CatalogRow {
@@ -63,6 +84,9 @@ export interface CatalogStore {
   search(query: string, scope: CatalogScope, filters?: CatalogFilterSelection): Promise<CatalogHit[]>;
   counts(): Promise<CatalogCounts>;
   exerciseMuscles(ids: readonly number[]): Promise<Map<number, string[]>>;
+  replaceBarcodes(rows: readonly BarcodedFood[], limit?: number): Promise<number>;
+  upsertBarcode(row: BarcodedFood): Promise<void>;
+  findByBarcode(code: string): Promise<BarcodedFood | null>;
 }
 
 export async function openCatalogStore(db: SqlExecutor): Promise<CatalogStore> {
@@ -110,6 +134,23 @@ export async function openCatalogStore(db: SqlExecutor): Promise<CatalogStore> {
     },
     exerciseMuscles(ids) {
       return musclesForExercises(db, ids);
+    },
+    async replaceBarcodes(rows, limit = CATALOG_CACHE_LIMIT) {
+      const accepted = rows.slice(0, limit);
+      let written = 0;
+      await db.transaction(async () => {
+        await db.run("delete from master_food_barcodes");
+        for (const row of accepted) {
+          if (await writeBarcode(db, row)) written += 1;
+        }
+      });
+      return written;
+    },
+    async upsertBarcode(row) {
+      await writeBarcode(db, row);
+    },
+    findByBarcode(code) {
+      return findBarcode(db, code);
     },
   };
 }
@@ -237,4 +278,78 @@ function exerciseDetail(row: CatalogExerciseInput): string {
 
 function ingredientDetail(row: CatalogIngredientInput): string {
   return `${formatCatalogNumber(row.servingSize)} ${row.servingUnit} · ${formatCatalogNumber(row.calories)} kcal · ${formatCatalogNumber(row.protein)} g protein`;
+}
+
+interface BarcodeRow {
+  id: number;
+  barcode: string;
+  name: string;
+  brand: string;
+  servingSize: number;
+  servingUnit: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+const BARCODE_UPSERT = `
+insert into master_food_barcodes
+  (barcode, remote_id, name, brand, serving_size, serving_unit, calories, protein, carbs, fat)
+values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+on conflict(barcode) do update set
+  remote_id = excluded.remote_id,
+  name = excluded.name,
+  brand = excluded.brand,
+  serving_size = excluded.serving_size,
+  serving_unit = excluded.serving_unit,
+  calories = excluded.calories,
+  protein = excluded.protein,
+  carbs = excluded.carbs,
+  fat = excluded.fat
+`;
+
+async function writeBarcode(db: SqlExecutor, row: BarcodedFood): Promise<boolean> {
+  const barcode = normalizeBarcode(row.barcode);
+  if (!barcode) return false;
+  await db.run(BARCODE_UPSERT, [
+    barcode,
+    row.id,
+    row.name,
+    row.brand ?? "",
+    row.servingSize,
+    row.servingUnit,
+    row.calories,
+    row.protein,
+    row.carbs,
+    row.fat,
+  ]);
+  return true;
+}
+
+async function findBarcode(db: SqlExecutor, raw: string): Promise<BarcodedFood | null> {
+  const keys = barcodeKeys(raw);
+  if (keys.length === 0) return null;
+  const rows = await db.all<BarcodeRow>(
+    `select remote_id as id, barcode, name, brand,
+            serving_size as servingSize, serving_unit as servingUnit,
+            calories, protein, carbs, fat
+       from master_food_barcodes
+      where barcode in (${keys.map(() => "?").join(", ")})`,
+    keys,
+  );
+  const match = rows.find((row) => row.barcode === keys[0]) ?? rows[0];
+  if (!match) return null;
+  return {
+    id: Number(match.id),
+    barcode: match.barcode,
+    name: match.name,
+    brand: match.brand.length > 0 ? match.brand : null,
+    servingSize: Number(match.servingSize),
+    servingUnit: match.servingUnit,
+    calories: Number(match.calories),
+    protein: Number(match.protein),
+    carbs: Number(match.carbs),
+    fat: Number(match.fat),
+  };
 }

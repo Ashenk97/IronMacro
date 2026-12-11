@@ -17,6 +17,9 @@ export const BAR_OPTIONS = [
 
 const PAIR_STEP_GRAMS = 2_500;
 
+/** Plates that fit on one Olympic sleeve before the stack is called an overflow. */
+export const SLEEVE_PLATE_CAPACITY = 12;
+
 export interface SleevePlate {
   kg: number;
   color: string;
@@ -87,7 +90,7 @@ export function loadBarbell(targetKg: number, barKg: number): BarbellLoad {
     perSide,
     loadedKg,
     remainderKg,
-    message: describeLoad(barLabel, perSide, loadedKg, remainderKg),
+    message: `${describeLoad(barLabel, perSide, loadedKg, remainderKg)}${sleeveOverflow(perSide)}`,
   };
 }
 
@@ -129,4 +132,11 @@ function describeLoad(
   if (remainderKg === 0) return slide.trim();
   const remainderLabel = formatKg(remainderKg);
   return `These plates reach ${loadedLabel} kg. ${remainderLabel} kg is left over, because plates go on both sides in 2.5 kg steps.${slide}`;
+}
+
+function sleeveOverflow(perSide: readonly SleevePlate[]): string {
+  const extra = perSide.length - SLEEVE_PLATE_CAPACITY;
+  if (extra <= 0) return "";
+  const noun = extra === 1 ? "plate overflows" : "plates overflow";
+  return ` The sleeve holds ${SLEEVE_PLATE_CAPACITY} plates. ${extra} ${noun} the sleeve.`;
 }

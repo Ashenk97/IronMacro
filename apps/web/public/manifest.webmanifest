@@ -1,0 +1,40 @@
+{
+  "name": "Iron Macro",
+  "short_name": "Iron Macro",
+  "description": "Manual training, meal prep, and supplement tracking.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon-monochrome-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
+  ],
+  "shortcuts": [
+    {
+      "name": "+ Quick Log Set",
+      "short_name": "Quick Log",
+      "description": "Log a working set.",
+      "url": "/?action=quick-log",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Batch Prep Grid",
+      "short_name": "Batch Prep",
+      "description": "Scale a batch into jars.",
+      "url": "/dashboard?action=batch-prep",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "1RM Matrix",
+      "short_name": "1RM",
+      "description": "Load a target weight on the bar.",
+      "url": "/loader?action=one-rm",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

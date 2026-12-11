@@ -1,0 +1,16 @@
+appId: com.ironmacro.app
+name: Crash-proof recovery restores the superset and the rest clock
+tags:
+  - android
+  - workout
+  - recovery
+---
+# The process was force-stopped while still offline. clearState stays false so the checkpoint survives.
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Resume Workout"
+    timeout: 20000
+- assertVisible: "Bench Press is still in progress\\."
+- assertVisible: "2 sets are logged\\."
+- assertVisible: "Rest has 1:[0-5][0-9] left\\."

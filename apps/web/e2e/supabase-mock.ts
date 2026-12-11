@@ -77,6 +77,7 @@ export async function mockAuthenticatedSession(page: Page): Promise<void> {
     },
   ]);
   await page.route(`${supabaseUrl}/**`, fulfillSupabase);
+  await page.context().route(`${supabaseUrl}/**`, fulfillSupabase);
 }
 
 const corsHeaders = {
@@ -93,6 +94,26 @@ async function fulfillSupabase(route: Route): Promise<void> {
 
   if (request.method() === "OPTIONS") {
     await route.fulfill({ status: 204, headers: corsHeaders });
+    return;
+  }
+
+  if (pathname.endsWith("/auth/v1/token")) {
+    await route.fulfill({
+      headers: corsHeaders,
+      json: {
+        access_token: unsignedJwt({ sub: userId, role: "authenticated", exp: 2_000_000_000 }),
+        refresh_token: "e2e-refresh-token",
+        token_type: "bearer",
+        expires_in: 3_600,
+        expires_at: 2_000_000_000,
+        user: {
+          id: userId,
+          aud: "authenticated",
+          role: "authenticated",
+          email: "alex@example.com",
+        },
+      },
+    });
     return;
   }
 

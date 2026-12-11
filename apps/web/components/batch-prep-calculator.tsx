@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useStarterTemplates } from "@ironmacro/db";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { BatchPrepTable } from "@/components/batch-prep-table";
 import { ingredientResultLabel, MasterSearch } from "@/components/master-search";
@@ -20,6 +21,7 @@ import {
 import { EmptyStateCard } from "@/components/empty-state";
 import { MeasureRow } from "@/components/measure";
 import { formatAmount } from "@/lib/nutrition";
+import { readBatchDraft, writeBatchDraft } from "@/lib/offline/batch-draft";
 import { searchFoods, type FoodChoice } from "@/lib/nutrition-db";
 
 interface RatioDraft {
@@ -32,6 +34,65 @@ export function BatchPrepCalculator() {
   const [query, setQuery] = useState("");
   const [lines, setLines] = useState<RatioDraft[]>([]);
   const [jars, setJars] = useState(1);
+  const [draftReady, setDraftReady] = useState(false);
+  const staged = useStarterTemplates((state) => state.batch);
+  const batchEpoch = useStarterTemplates((state) => state.batchEpoch);
+
+  useEffect(() => {
+    let cancelled = false;
+    void readBatchDraft().then((draft) => {
+      if (cancelled) return;
+      if (useStarterTemplates.getState().batch) {
+        setDraftReady(true);
+        return;
+      }
+      if (draft) {
+        setLines(draft.lines);
+        setJars(draft.jars);
+      }
+      setDraftReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const seenEpoch = useRef(batchEpoch);
+  useEffect(() => {
+    if (seenEpoch.current === batchEpoch) return;
+    seenEpoch.current = batchEpoch;
+    setLines([]);
+    setJars(1);
+  }, [batchEpoch]);
+
+  useEffect(() => {
+    if (!staged) return;
+    setLines(
+      staged.lines.map((line) => ({
+        food: {
+          id: line.id,
+          name: line.name,
+          brand: null,
+          servingSize: line.servingSize,
+          servingUnit: line.servingUnit,
+          calories: line.calories,
+          protein: line.protein,
+          carbs: line.carbs,
+          fat: line.fat,
+          fiber: line.fiber,
+        },
+        amount: String(line.amount),
+        unit: line.unit,
+      })),
+    );
+    setJars(staged.jars);
+    setDraftReady(true);
+  }, [staged]);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    void writeBatchDraft({ lines, jars });
+  }, [draftReady, lines, jars]);
 
   const scaled = useMemo(() => scaleBatch(toRatios(lines), jars), [lines, jars]);
 
@@ -45,7 +106,7 @@ export function BatchPrepCalculator() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="no-print flex flex-col gap-4">
+      <div id="batch-prep-grid" className="no-print flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 className="text-section-title">Batch prep dashboard</h2>
           <p className="text-sm text-muted-foreground">

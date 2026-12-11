@@ -1,15 +1,15 @@
+import { brand } from "@ironmacro/config";
 import { TIME_HORIZON_LABELS, TIME_HORIZONS, useSandbox, type TimeHorizon } from "@ironmacro/db";
 import { isSupabaseConfigured } from "@ironmacro/db";
 import { Link, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
+import { withScreenBoundary } from "@/components/screen-boundary";
 import { ScreenHeading } from "@/components/tour/screen-heading";
 import { TutorialsGuides } from "@/components/tour/tutorials-guides";
 import { PhysiqueMetricsCard } from "@/components/physique/physique-metrics-card";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Typography } from "@/components/typography";
@@ -30,27 +30,28 @@ const LINKS: { href: Href; title: string; detail: string }[] = [
   { href: "/search", title: "Search", detail: "Exercises, foods, and recipes" },
 ];
 
-export default function HomeScreen() {
+function HomeScreen() {
   const theme = useTheme();
-  const { email, signOut } = useAuth();
+  const insets = useSafeAreaInsets();
+  const { email } = useAuth();
   const sandbox = useSandbox((state) => state.isSandboxMode);
-  const [onboarding, setOnboarding] = useState(false);
   const [horizon, setHorizon] = useState<TimeHorizon>("7d");
   const surface = useMemo(() => elevatedSurface(theme), [theme]);
-
-  if (onboarding) return <OnboardingWizard onClose={() => setOnboarding(false)} />;
 
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[
+            styles.scroll,
+            { paddingBottom: insets.bottom + BottomTabInset + Spacing.four },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           <ScreenHeading>
             <View style={styles.header}>
             <Typography variant="label" themeColor="textSecondary">
-              IronMacro
+              {brand.name}
             </Typography>
             <View style={styles.titleRow}>
               <Typography variant="display">Dashboard</Typography>
@@ -113,7 +114,7 @@ export default function HomeScreen() {
               })}
             </View>
             <ThemedText type="small" themeColor="textSecondary">
-              Horizon filters feed the web dashboard today. Mobile widgets follow next.
+              Horizon filters feed the web dashboard. The home screen widgets show protein and calories left, plus the next split.
             </ThemedText>
           </View>
 
@@ -133,27 +134,6 @@ export default function HomeScreen() {
           <PhysiqueMetricsCard />
 
           <TutorialsGuides />
-
-          <View style={[styles.card, surface, styles.footerCard]}>
-            <Typography variant="label" themeColor="textSecondary">
-              Appearance
-            </Typography>
-            <ThemeSwitcher />
-            {email ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Set your calories"
-                onPress={() => setOnboarding(true)}
-              >
-                <ThemedText type="linkPrimary">Set your calories</ThemedText>
-              </Pressable>
-            ) : null}
-            {email ? (
-              <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={() => void signOut()}>
-                <ThemedText type="linkPrimary">Sign out</ThemedText>
-              </Pressable>
-            ) : null}
-          </View>
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -189,7 +169,6 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: Spacing.four,
-    paddingBottom: BottomTabInset + Spacing.four,
     gap: Spacing.three,
     maxWidth: MaxContentWidth,
     width: "100%",
@@ -219,7 +198,6 @@ const styles = StyleSheet.create({
   linkStack: {
     gap: Spacing.two,
   },
-  footerCard: {
-    marginTop: Spacing.one,
-  },
 });
+
+export default withScreenBoundary(HomeScreen);

@@ -1,10 +1,11 @@
+import { documentTitle } from "@ironmacro/config";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SmartGroceryAggregator } from "@/components/smart-grocery-aggregator";
 
 export const metadata: Metadata = {
-  title: "Grocery · IronMacro",
+  title: documentTitle("Grocery"),
   description: "Normalize recipe batches into a realtime aisle shopping checklist.",
 };
 

@@ -13,6 +13,7 @@ import { Measure } from "@/components/measure";
 import { PrBadge } from "@/components/pr-badge";
 import { PrToast } from "@/components/pr-toast";
 import { PressScale } from "@/components/press-scale";
+import { TelemetryCard } from "@/components/telemetry-card";
 import {
   detectPersonalRecords,
   formatRest,
@@ -22,6 +23,7 @@ import {
   useSetBlocks,
   type PerformExercise,
   type SetBlockSession,
+  type TelemetryCardSet,
 } from "@ironmacro/db";
 import { useCallback, useEffect, useState } from "react";
 
@@ -45,6 +47,7 @@ export function SetBlockLogger() {
   const tickRest = useSetBlocks((state) => state.tickRest);
   const [name, setName] = useState("");
   const [prBadges, setPrBadges] = useState<Record<string, string>>({});
+  const [sessionBadges, setSessionBadges] = useState<string[]>([]);
   const [prToast, setPrToast] = useState<string | null>(null);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const hideToast = useCallback(() => setPrToast(null), []);
@@ -68,6 +71,7 @@ export function SetBlockLogger() {
     const pr = detectPersonalRecords(result.saved, history);
     if (pr.badge) {
       setPrBadges((current) => ({ ...current, [result.exercise!.id]: pr.badge! }));
+      rememberSessionBadge(pr.badge);
       setPrToast(pr.badge);
     }
     void persistWorkoutSet({
@@ -80,6 +84,7 @@ export function SetBlockLogger() {
       setSyncNotice(synced.notice);
       if (synced.badge && !pr.badge) {
         setPrBadges((current) => ({ ...current, [result.exercise!.id]: synced.badge! }));
+        rememberSessionBadge(synced.badge);
         setPrToast(synced.badge);
       }
     });
@@ -105,8 +110,15 @@ export function SetBlockLogger() {
     moveExercise(result.source.droppableId, result.source.index, destination.droppableId, destination.index);
   }
 
+  const loggedSets = sessionTelemetrySets(session);
+
+  function rememberSessionBadge(badge: string) {
+    setSessionBadges((current) => (current.includes(badge) ? current : [...current, badge]));
+  }
+
   return (
     <div className="flex flex-col gap-6">
+      <TelemetryCard sets={loggedSets} badges={sessionBadges} />
       <div id="superset-exercises">
         <MasterSearch
           label="Exercise"
@@ -344,6 +356,28 @@ function ExerciseFields({
       )}
     </fieldset>
   );
+}
+
+function sessionTelemetrySets(session: SetBlockSession): TelemetryCardSet[] {
+  const sets: TelemetryCardSet[] = [];
+  for (const block of session.blocks) {
+    const entries = [
+      ...block.rounds.flatMap((round) => round.entries),
+      ...(block.openRound?.entries ?? []),
+      ...(block.openRound?.drops ?? []),
+    ];
+    for (const entry of entries) {
+      const exercise = block.exercises.find((item) => item.id === entry.exerciseKey);
+      sets.push({
+        exerciseId: exercise?.exerciseId,
+        exerciseName: exercise?.name,
+        weightKg: entry.weightKg,
+        reps: entry.reps,
+        setKind: entry.setKind,
+      });
+    }
+  }
+  return sets;
 }
 
 function exerciseHistory(session: SetBlockSession, exerciseId: number) {

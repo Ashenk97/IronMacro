@@ -8,12 +8,21 @@ import {
 } from "@ironmacro/db";
 
 import { readCachedExercises } from "@/lib/exercise-catalog";
+import { deviceIsOnlineNow } from "@/lib/session-recovery/network";
 import { supabase } from "@/lib/supabase";
 
-import { collectExercises, collectIngredients, type CatalogSource } from "./remote.ts";
+import { barcodeKeys, resolveBarcode, type BarcodeLookup } from "./barcode.ts";
+import {
+  collectBarcodedFoods,
+  collectExercises,
+  collectIngredients,
+  fetchFoodByBarcode,
+  type BarcodeCatalogSource,
+  type CatalogSource,
+} from "./remote.ts";
 import { openSqliteCatalogStore } from "./sqlite.ts";
 import type { CatalogStore } from "./store.ts";
-import type { CatalogCounts, CatalogHit, CatalogScope } from "./types.ts";
+import type { BarcodedFood, CatalogCounts, CatalogHit, CatalogScope } from "./types.ts";
 
 const SIGN_IN_NOTICE = "Sign in to search branded foods and your recipes.";
 
@@ -88,12 +97,47 @@ export async function refreshCatalogCache(): Promise<CatalogCounts> {
     return store.counts();
   }
 
-  const source = supabase as unknown as CatalogSource;
+  const source = supabase as unknown as CatalogSource & BarcodeCatalogSource;
   const exercises = await collectExercises(source);
   const ingredients = await collectIngredients(source);
+  const barcodes = await collectBarcodedFoods(source);
   await store.replaceExercises(exercises);
   await store.replaceIngredients(ingredients);
+  await store.replaceBarcodes(barcodes);
   return store.counts();
+}
+
+export async function lookupFoodByBarcode(raw: string): Promise<BarcodeLookup> {
+  if (barcodeKeys(raw).length === 0) return { status: "invalid" };
+  const store = await openSqliteCatalogStore();
+
+  let online = false;
+  try {
+    online = await deviceIsOnlineNow();
+  } catch {
+    online = false;
+  }
+
+  let remote: ((code: string) => Promise<BarcodedFood | null>) | null = null;
+  if (online && supabase) {
+    const { data, error } = await supabase.auth.getUser();
+    if (data.user) {
+      const client = supabase;
+      remote = (code) => fetchFoodByBarcode(client as unknown as BarcodeCatalogSource, code);
+    } else if (error && error.name !== "AuthSessionMissingError") {
+      throw new Error(error.message);
+    }
+  }
+
+  const result = await resolveBarcode(raw, {
+    local: (code) => store.findByBarcode(code),
+    remote,
+    online: online && Boolean(supabase),
+  });
+  if (result.status === "found" && result.origin === "remote") {
+    await store.upsertBarcode(result.food);
+  }
+  return result;
 }
 
 async function importLegacyExercises(store: CatalogStore): Promise<void> {

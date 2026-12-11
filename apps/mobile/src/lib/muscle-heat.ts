@@ -1,12 +1,16 @@
 import {
   combineHeatmapSets,
+  missingCustomExerciseSets,
   muscleHeatWindow,
+  stampCustomExercises,
   weeklyMuscleVolume,
   type HeatmapSet,
   type IronMacroClient,
   type LocalHeatmapSet,
   type WeeklyMuscleHeat,
 } from "@ironmacro/db";
+
+import { loadCustomExercises } from "@/lib/custom-exercises";
 
 import { openSqliteCatalogStore } from "@/lib/catalog-cache/sqlite";
 import { supabase } from "@/lib/supabase";
@@ -87,10 +91,17 @@ export async function loadMobileMuscleHeat(today = new Date()): Promise<MobileMu
     reps: row.reps,
     remoteId: row.remoteId,
     muscles: muscles.get(row.exerciseId) ?? [],
+    exerciseId: row.exerciseId,
   }));
 
+  const custom = await loadCustomExercises().catch(() => []);
+  const weigh = (rows: HeatmapSet[]) => {
+    const stamped = stampCustomExercises(rows, custom);
+    return weeklyMuscleVolume([...stamped, ...missingCustomExerciseSets(stamped, custom)], today);
+  };
+
   if (!supabase) {
-    const heat = weeklyMuscleVolume(combineHeatmapSets(local, [], false), today);
+    const heat = weigh(combineHeatmapSets(local, [], false));
     return {
       heat,
       notice:
@@ -103,7 +114,7 @@ export async function loadMobileMuscleHeat(today = new Date()): Promise<MobileMu
   try {
     const remote = await fetchRemoteSets(supabase, start, end);
     if (!remote.signedIn) {
-      const heat = weeklyMuscleVolume(combineHeatmapSets(local, [], false), today);
+      const heat = weigh(combineHeatmapSets(local, [], false));
       return {
         heat,
         notice:
@@ -112,13 +123,13 @@ export async function loadMobileMuscleHeat(today = new Date()): Promise<MobileMu
             : "Sign in to see the past 7 days of training volume.",
       };
     }
-    const heat = weeklyMuscleVolume(combineHeatmapSets(local, remote.sets, true), today);
+    const heat = weigh(combineHeatmapSets(local, remote.sets, true));
     return {
       heat,
       notice: heat.total > 0 ? null : "No working sets in the past 7 days.",
     };
   } catch (error) {
-    const heat = weeklyMuscleVolume(combineHeatmapSets(local, [], false), today);
+    const heat = weigh(combineHeatmapSets(local, [], false));
     return {
       heat,
       notice: error instanceof Error ? error.message : "Could not load training volume.",

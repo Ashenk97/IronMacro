@@ -29,6 +29,7 @@ import {
   type DashboardWidgetId,
   type DashboardWidgetLayout,
 } from "@ironmacro/db";
+import { ModuleErrorBoundary } from "@/components/module-error-boundary";
 import { motion } from "framer-motion";
 import { useMemo, useState, type ReactNode } from "react";
 
@@ -37,12 +38,14 @@ import {
   DashboardWidget,
   dashboardSpanClass,
 } from "@/components/dashboard/dashboard-widget";
+import {
+  ConsistencyMatrix,
+  CorrelationCanvas,
+  MuscleHeatmapWidget,
+} from "@/components/dashboard/heavy-widgets";
 import { BatchPrepSummaryWidget } from "@/components/dashboard/widgets/batch-prep-summary-widget";
-import { ConsistencyMatrix } from "@/components/dashboard/widgets/consistency-matrix";
-import { CorrelationCanvas } from "@/components/dashboard/widgets/correlation-canvas";
 import { Estimated1rmWidget } from "@/components/dashboard/widgets/estimated-1rm-widget";
 import { MacroRingsWidget } from "@/components/dashboard/widgets/macro-rings-widget";
-import { MuscleHeatmapWidget } from "@/components/dashboard/widgets/muscle-heatmap-widget";
 import { RecentPrsWidget } from "@/components/dashboard/widgets/recent-prs-widget";
 import { RecentSetsWidget } from "@/components/dashboard/widgets/recent-sets-widget";
 import { SupplementChecklistWidget } from "@/components/dashboard/widgets/supplement-checklist-widget";
@@ -254,7 +257,7 @@ function SortableDashboardTile({
           dragHandleProps={{ ...attributes, ...listeners }}
           onCycleSpan={onCycleSpan}
         >
-          {renderWidgetBody(widget.id)}
+          <ModuleErrorBoundary resetKey={widget.id}>{renderWidgetBody(widget.id)}</ModuleErrorBoundary>
         </WidgetShell>
       )}
     </motion.div>

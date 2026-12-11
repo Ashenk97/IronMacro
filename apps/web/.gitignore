@@ -15,10 +15,13 @@
 /test-results
 /playwright-report
 /blob-report
+/allure-results
 /.playwright
 
 # next.js
 /.next/
+/.next-playwright/
+/.next-qa-suite/
 /out/
 
 # production

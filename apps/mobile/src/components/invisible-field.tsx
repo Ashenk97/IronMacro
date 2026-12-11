@@ -1,3 +1,4 @@
+import { brand } from "@ironmacro/config";
 import { useEffect, useState } from "react";
 import { StyleSheet, TextInput, View, type TextInputProps } from "react-native";
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
@@ -6,7 +7,7 @@ import { AppFonts, FontScaleCap } from "@/constants/typography";
 import { useTheme } from "@/hooks/use-theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 
-const ACCENT = "#466EFF";
+const ACCENT = brand.color.accent;
 const spring = { damping: 32, stiffness: 420 };
 
 type InvisibleFieldProps = Omit<TextInputProps, "placeholder" | "placeholderTextColor"> & {

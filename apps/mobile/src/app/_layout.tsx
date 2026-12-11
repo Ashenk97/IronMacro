@@ -1,10 +1,12 @@
 import { DarkTheme, DefaultTheme, ThemeProvider, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useMemo, type ReactNode } from "react";
+import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthScreen } from "@/components/auth/auth-screen";
+import { ScreenBoundary } from "@/components/screen-boundary";
 import { OAuthCallback } from "@/components/auth/oauth-callback";
 import AppTabs from "@/components/app-tabs";
 import { QuickActionGestureHost } from "@/components/quick-action-launcher";
@@ -13,8 +15,11 @@ import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { AppThemeProvider, useAppTheme } from "@/lib/app-theme";
 import { useAppFonts } from "@/lib/load-app-fonts";
 import { SandboxBanner } from "@/components/sandbox-banner";
+import { CleanSlateSheet } from "@/components/clean-slate-sheet";
+import { StarterTemplateSheet } from "@/components/starter-template-sheet";
 import { MobileTourRoot } from "@/components/tour/mobile-core-tour";
 import { startSessionRecovery } from "@/lib/session-recovery/service";
+import { refreshHomeWidgets } from "@/lib/widgets/refresh";
 import { startWorkoutSync } from "@/lib/workout-sync/service";
 
 SplashScreen.preventAutoHideAsync();
@@ -26,6 +31,19 @@ function WorkoutSync() {
 
 function SessionRecovery() {
   useEffect(() => startSessionRecovery(), []);
+  return null;
+}
+
+function WidgetSync() {
+  const { status } = useAuth();
+  useEffect(() => {
+    if (status === "loading") return;
+    void refreshHomeWidgets();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refreshHomeWidgets();
+    });
+    return () => subscription.remove();
+  }, [status]);
   return null;
 }
 
@@ -42,7 +60,13 @@ function RootGate() {
 
   if (!fontsReady || !authReady) return null;
   if (pathname === "/auth/callback") return <OAuthCallback />;
-  if (status === "signed-out" || needsPasswordUpdate) return <AuthScreen />;
+  if (status === "signed-out" || needsPasswordUpdate) {
+    return (
+      <ScreenBoundary>
+        <AuthScreen />
+      </ScreenBoundary>
+    );
+  }
 
   return (
     <QuickActionGestureHost>
@@ -51,6 +75,8 @@ function RootGate() {
       <SandboxBanner />
       <AppTabs />
       <ResumeWorkout />
+      <StarterTemplateSheet />
+      <CleanSlateSheet />
     </QuickActionGestureHost>
   );
 }
@@ -92,6 +118,7 @@ export default function TabLayout() {
       <AppThemeProvider>
         <AuthProvider>
           <SessionRecovery />
+          <WidgetSync />
           <MobileTourRoot>
             <NavigationTheme>
               <RootGate />

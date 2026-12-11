@@ -1,0 +1,19 @@
+appId: com.ironmacro.app
+---
+# Types a working set on the Log screen. The exercise catalog must already be on the device.
+- tapOn: "Search exercises"
+- inputText: ${EXERCISE_QUERY}
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ${EXERCISE_NAME}
+    timeout: 20000
+- tapOn: ${EXERCISE_NAME}
+- scrollUntilVisible:
+    element: "Add set"
+    direction: DOWN
+    timeout: 20000
+    visibilityPercentage: 100
+# Default reps are 8. Enter 60 kg, then commit the set.
+- tapOn: "6"
+- tapOn: "0"
+- tapOn: "Add set"

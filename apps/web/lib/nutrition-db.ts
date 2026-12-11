@@ -2,6 +2,16 @@ import { isSupabaseConfigured, practiceActorId } from "@ironmacro/db";
 
 import { uncheckedDefaultIds } from "@/lib/daily-stack";
 import { foodSearchText, MASTER_SEARCH_LIMIT } from "@/lib/master-search";
+import { rememberFoods, searchCachedFoods } from "@/lib/offline/food-cache";
+import { enqueueMutation } from "@/lib/offline/queue";
+import { isRetryableOffline } from "@/lib/offline/mutations";
+import { browserOnline } from "@/lib/offline/network";
+import {
+  readSupplementSnapshot,
+  rememberSupplementDefaults,
+  rememberSupplementTaken,
+  writeSupplementSnapshot,
+} from "@/lib/offline/supplement-snapshot";
 import {
   isMealSlot,
   isStackSlug,
@@ -187,8 +197,20 @@ export async function loadDay(day: string): Promise<DaySnapshot> {
 
 export async function searchFoods(query: string): Promise<FoodChoice[]> {
   const text = foodSearchText(query);
-  if (!text || !configured()) return [];
+  if (!text) return [];
+  if (!configured()) return searchCachedFoods(query);
 
+  try {
+    const hits = await searchFoodsOnline(text);
+    await rememberFoods(hits);
+    return hits;
+  } catch (error) {
+    if (!isRetryableOffline(error, browserOnline())) throw error;
+    return searchCachedFoods(query);
+  }
+}
+
+async function searchFoodsOnline(text: string): Promise<FoodChoice[]> {
   const db = tables();
   const userId = await currentUserId(db);
   if (!userId) return [];
@@ -237,25 +259,18 @@ export async function loadSupplementDay(day: string): Promise<SupplementDay> {
   };
   if (!configured()) return empty;
 
+  if (!browserOnline()) {
+    const cached = await readSupplementSnapshot(day);
+    if (cached) return { ...cached, notice: null };
+  }
+
   try {
-    const db = tables();
-    const userId = await currentUserId(db);
-    if (!userId) return { ...empty, configured: true };
-
-    const supplements = await loadStackSupplements(db);
-    const byId = new Map(supplements.map((row) => [Number(row.id), row.slug]));
-    const [savedDefaults, stackSaved] = await Promise.all([
-      loadSavedDefaults(db, userId, byId),
-      loadStackSaved(db, userId),
-    ]);
-
-    if (day === localDateISO()) {
-      await ensureUncheckedDefaults(db, userId, day, savedDefaults, supplements);
-    }
-
-    const taken = await loadTakenFlags(db, userId, day, supplements);
-    return { configured: true, signedIn: true, taken, savedDefaults, stackSaved, notice: null };
+    const snapshot = await commitSupplementDay(day);
+    await writeSupplementSnapshot(day, snapshot);
+    return snapshot;
   } catch (error) {
+    const cached = await readSupplementSnapshot(day);
+    if (cached && isRetryableOffline(error, browserOnline())) return { ...cached, notice: null };
     return {
       ...empty,
       configured: true,
@@ -264,7 +279,54 @@ export async function loadSupplementDay(day: string): Promise<SupplementDay> {
   }
 }
 
+async function commitSupplementDay(day: string): Promise<SupplementDay> {
+  const db = tables();
+  const userId = await currentUserId(db);
+  if (!userId) {
+    return {
+      configured: true,
+      signedIn: false,
+      taken: {},
+      savedDefaults: [],
+      stackSaved: false,
+      notice: null,
+    };
+  }
+
+  const supplements = await loadStackSupplements(db);
+  const byId = new Map(supplements.map((row) => [Number(row.id), row.slug]));
+  const [savedDefaults, stackSaved] = await Promise.all([
+    loadSavedDefaults(db, userId, byId),
+    loadStackSaved(db, userId),
+  ]);
+
+  if (day === localDateISO()) {
+    await ensureUncheckedDefaults(db, userId, day, savedDefaults, supplements);
+  }
+
+  const taken = await loadTakenFlags(db, userId, day, supplements);
+  return { configured: true, signedIn: true, taken, savedDefaults, stackSaved, notice: null };
+}
+
 export async function saveDefaultStack(slugs: readonly StackSlug[]): Promise<void> {
+  const day = localDateISO();
+  if (!browserOnline()) {
+    await rememberSupplementDefaults(day, slugs);
+    await enqueueMutation({ kind: "supplement-defaults", slugs: [...slugs] });
+    return;
+  }
+  try {
+    await commitDefaultStack(slugs);
+  } catch (error) {
+    if (!isRetryableOffline(error, browserOnline())) throw error;
+    await rememberSupplementDefaults(day, slugs);
+    await enqueueMutation({ kind: "supplement-defaults", slugs: [...slugs] });
+    return;
+  }
+  await rememberSupplementDefaults(day, slugs);
+}
+
+export async function commitDefaultStack(slugs: readonly StackSlug[]): Promise<void> {
   const db = tables();
   const userId = await requiredUserId(db);
   const supplements = await loadStackSupplements(db);
@@ -299,6 +361,23 @@ export async function saveDefaultStack(slugs: readonly StackSlug[]): Promise<voi
 }
 
 export async function setSupplementTaken(slug: string, day: string, taken: boolean): Promise<void> {
+  if (!browserOnline()) {
+    await rememberSupplementTaken(day, slug, taken);
+    await enqueueMutation({ kind: "supplement-taken", slug, day, taken });
+    return;
+  }
+  try {
+    await commitSupplementTaken(slug, day, taken);
+  } catch (error) {
+    if (!isRetryableOffline(error, browserOnline())) throw error;
+    await rememberSupplementTaken(day, slug, taken);
+    await enqueueMutation({ kind: "supplement-taken", slug, day, taken });
+    return;
+  }
+  await rememberSupplementTaken(day, slug, taken);
+}
+
+export async function commitSupplementTaken(slug: string, day: string, taken: boolean): Promise<void> {
   const item = SUPPLEMENT_STACK.find((entry) => entry.slug === slug);
   const label = item?.name ?? slug;
   const db = tables();
