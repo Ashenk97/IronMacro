@@ -4,12 +4,10 @@
 
 <!-- QA_BADGES_START -->
 <p align="center">
-  <a href="./.github/workflows/qa-regression.yml"><img alt="Web and Desktop PWA" src="https://img.shields.io/github/actions/workflow/status/Ashenk97/IronMacro/qa-regression.yml?branch=main&label=Web%20%26%20Desktop%20PWA&style=flat-square"></a>
-  <a href="./apps/mobile/eas.json"><img alt="Android APK" src="https://img.shields.io/badge/Android%20APK-EAS%20apk-3B82F6?style=flat-square&labelColor=000000"></a>
-  <a href="./.github/workflows/ci.yml"><img alt="Vitest math and RLS" src="https://img.shields.io/github/actions/workflow/status/Ashenk97/IronMacro/ci.yml?branch=main&label=Vitest%20Math%20%26%20RLS&style=flat-square"></a>
-  <a href="./.github/workflows/playwright.yml"><img alt="Playwright E2E" src="https://img.shields.io/github/actions/workflow/status/Ashenk97/IronMacro/playwright.yml?branch=main&label=Playwright%20E2E&style=flat-square"></a>
-  <a href="./.github/workflows/qa-regression.yml"><img alt="Maestro Android" src="https://img.shields.io/github/actions/workflow/status/Ashenk97/IronMacro/qa-regression.yml?branch=main&label=Maestro%20Android&style=flat-square"></a>
-  <img alt="Zero-AI standalone" src="https://img.shields.io/badge/Zero--AI%20Standalone-manual%20logs-FAFAFA?style=flat-square&labelColor=000000">
+  <img src="./docs/badges/vitest.svg" alt="VITEST 14/23" height="28">
+  <img src="./docs/badges/playwright.svg" alt="PLAYWRIGHT 6/6" height="28">
+  <img src="./docs/badges/android-maestro.svg" alt="MAESTRO 0/0" height="28">
+  <img src="./docs/badges/overall-coverage.svg" alt="COVERAGE —" height="28">
 </p>
 <!-- QA_BADGES_END -->
 
@@ -115,49 +113,25 @@ Offline writes land locally first. Web uses IndexedDB and the service worker. An
 Automated means a spec in this repo asserts the behavior. The QA package is `qa-suite/`. Web Playwright also lives in `apps/web/e2e/`. Shared math lives in `packages/db/scripts/`.
 
 <!-- QA_TABLE_START -->
-| Feature | Web | Desktop PWA | Android | Suite | Spec | Status |
-| --- | --- | --- | --- | --- | --- | --- |
-| Epley and Brzycki bounds | engine | engine | engine | Vitest | `packages/db/scripts/math-engines.vitest.ts` | ✅ Automated |
-| PR detection (weight, reps, volume, 1RM) | engine | engine | engine | Vitest | `packages/db/scripts/personal-records.test.ts` | ✅ Automated |
-| Supersets and drop-sets | engine | engine | engine | Vitest | `packages/db/scripts/set-blocks.test.ts` | ✅ Automated |
-| Greedy plate loader | engine | engine | engine | Vitest | `packages/db/scripts/barbell-loader.test.ts` | ✅ Automated |
-| Muscle heatmap | engine | engine | engine | Vitest | `packages/db/scripts/muscle-heat.test.ts` | ✅ Automated |
-| Custom muscle-weighted exercises | engine | engine | engine | Vitest | `packages/db/scripts/custom-exercises.test.ts` | ✅ Automated |
-| MEV / MAV / MRV and deload | engine | engine | engine | Vitest | `packages/db/scripts/volume-landmarks.test.ts` | ✅ Automated |
-| 12-week volume trend | engine | engine | — | Node test | `apps/web/lib/weekly-volume.test.ts` | ✅ Automated |
-| Rest deadline and crash recovery | engine | engine | device | Vitest + Maestro | `packages/db/scripts/workout-checkpoint.test.ts`, `qa-suite/android/flows/assert-recovery.yaml` | ✅ Automated |
-| Rest alert after leaving the app | — | — | device | Maestro + adb | `qa-suite/android/flows/start-rest.yaml` | ✅ Automated |
-| Dead-zone superset, force-stop, flush | — | — | device | Maestro + adb | `qa-suite/android/runners/run-suite.ts` | ✅ Automated |
-| Swipe keep / delete / duplicate | — | — | device | Maestro + adb | `qa-suite/android/flows/assert-row-kept.yaml` | ✅ Automated |
-| Batch scale and reverse edit | yes | yes | engine | Playwright + Vitest | `apps/web/e2e/platform.spec.ts`, `apps/web/lib/batch-scale.vitest.ts` | ✅ Automated |
-| Grocery units and aisles | engine | engine | engine | Vitest | `packages/db/scripts/grocery.test.ts` | ✅ Automated |
-| Macro rings | engine | engine | engine | Vitest | `packages/db/scripts/daily-macros.test.ts` | ✅ Automated |
-| Supplement stack | yes | yes | engine | Node test | `apps/web/lib/daily-stack.test.ts` | ✅ Automated |
-| Adaptive TDEE check-in | engine | engine | engine | Vitest | `packages/db/scripts/adaptive-tdee.test.ts` | ✅ Automated |
-| Starter catalog, 250 foods and 150 lifts | engine | engine | engine | Node test | `packages/db/scripts/seed-starter.test.ts` | ✅ Automated |
-| ExerciseDB ingest transform | engine | engine | engine | Node test | `packages/db/scripts/catalog.test.ts` | ✅ Automated |
-| Catalog filters | engine | engine | engine | Node test | `packages/db/scripts/catalog-filters.test.ts` | ✅ Automated |
-| Offline barcode cache | — | — | yes | Node test | `apps/mobile/src/lib/catalog-cache/barcode.test.ts` | ✅ Automated |
-| Camera barcode on the emulator | — | — | device | Maestro + adb | `qa-suite/android/flows/scan-barcode.yaml` | ✅ Automated |
-| Bento reorder survives refresh | yes | yes | — | Playwright | `apps/web/e2e/platform.spec.ts` | ✅ Automated |
-| Bento layout math | engine | engine | — | Vitest | `packages/db/scripts/dashboard-layout.test.ts` | ✅ Automated |
-| Horizon and muscle cross-filter | yes | yes | engine | Playwright + Vitest | `apps/web/e2e/platform.spec.ts`, `packages/db/scripts/dashboard-filter.test.ts` | ✅ Automated |
-| 365-day consistency matrix | engine | engine | engine | Vitest | `packages/db/scripts/consistency-matrix.test.ts` | ✅ Automated |
-| Correlation canvas | engine | engine | engine | Vitest | `packages/db/scripts/correlation-canvas.test.ts` | ✅ Automated |
-| Body comp and symmetry | engine | engine | engine | Vitest | `packages/db/scripts/body-composition.test.ts` | ✅ Automated |
-| ⌘K, quick log, cheat sheet | yes | yes | — | Node test | `apps/web/lib/shortcut-sheet.test.ts` | ✅ Automated |
-| Icon rail destinations | yes | yes | — | Node test | `apps/web/lib/icon-rail.test.ts` | ✅ Automated |
-| Android tab shell | — | — | yes | Node test | `apps/mobile/src/components/shell/root-nav.test.ts` | ✅ Automated |
-| Spotlight and micro-tours | yes | yes | engine | Playwright + Vitest | `apps/web/e2e/platform.spec.ts`, `packages/db/scripts/tours.test.ts` | ✅ Automated |
-| Gesture hint math | — | — | yes | Node test | `apps/mobile/src/lib/swipe-hint.test.ts` | ✅ Automated |
-| Practice sandbox stays local | yes | yes | engine | Playwright + Vitest | `apps/web/e2e/verification.spec.ts`, `packages/db/scripts/sandbox.test.ts` | ✅ Automated |
-| OLED telemetry PNG math | yes | yes | yes | Vitest + Playwright | `packages/db/scripts/telemetry-card.test.ts`, `apps/web/e2e/platform.spec.ts` | ✅ Automated |
-| PWA manifest, standalone window | — | yes | — | Playwright | `qa-suite/web-pwa/pwa/desktop-install.spec.ts` | ✅ Automated |
-| Offline workout then reconcile | yes | yes | yes | Playwright + Node | `apps/web/e2e/platform.spec.ts`, `apps/mobile/src/lib/workout-sync/sync.test.ts` | ✅ Automated |
-| Last-write-wins | engine | engine | yes | Node test | `packages/db/scripts/last-write-wins.test.ts` | ✅ Automated |
-| Google and Apple PKCE | yes | yes | yes | Node test | `apps/mobile/src/lib/oauth.test.ts` | ✅ Automated |
-| Cross-user RLS | server | server | server | Vitest | `supabase/rls/cross-user.test.ts` | ✅ Automated |
-| QA factories and run isolation | — | — | — | Vitest | `qa-suite/unit/factories.test.ts`, `qa-suite/unit/isolation.test.ts` | ✅ Automated |
+> Last verified 2026-12-11 21:30 UTC · Vitest suites 7/8 · Playwright projects chromium, desktop-pwa, web
+
+| Feature | Suite | Passed | Failed | Spec | Status |
+| --- | --- | --- | --- | --- | --- |
+| Batch prep reverse-scaling | Vitest | 3 | 0 | [batch-scale.vitest.ts](apps/web/lib/batch-scale.vitest.ts) | ✅ Automated (3/3) |
+| Barbell loader | Vitest | 5 | 0 | [math-engines.vitest.ts](packages/db/scripts/math-engines.vitest.ts) | ✅ Automated (5/5) |
+| 1RM (Epley / Brzycki) | Vitest | 2 | 0 | [math-engines.vitest.ts](packages/db/scripts/math-engines.vitest.ts) | ✅ Automated (2/2) |
+| Adaptive TDEE | Vitest | 3 | 0 | [math-engines.vitest.ts](packages/db/scripts/math-engines.vitest.ts) | ✅ Automated (3/3) |
+| Row level security | Vitest | 1 | 0 | [cross-user.test.ts](supabase/rls/cross-user.test.ts) | ❌ Failed (1/10) |
+| Offline service worker sync | Playwright · desktop-pwa | 1 | 0 | [platform.spec.ts](platform.spec.ts) | ✅ Automated (1/1) |
+| Bento grid layout persistence | Playwright · chromium | 1 | 0 | [platform.spec.ts](platform.spec.ts) | ✅ Automated (1/1) |
+| Sandbox mode isolation | Playwright · chromium | 2 | 0 | [platform.spec.ts](platform.spec.ts), [verification.spec.ts](verification.spec.ts) | ✅ Automated (2/2) |
+| Spotlight tutorials | Playwright · chromium, web | 2 | 0 | [platform.spec.ts](platform.spec.ts), [starter-templates.spec.ts](web/starter-templates.spec.ts) | ✅ Automated (2/2) |
+| ADB offline dead-zone recovery | Maestro | 0 | 0 | [assert-recovery.yaml](qa-suite/android/flows/assert-recovery.yaml) | ❌ Failed (0/0) |
+| Swipe gesture thresholds | Maestro | 0 | 0 | [assert-row-kept.yaml](qa-suite/android/flows/assert-row-kept.yaml) | ❌ Failed (0/0) |
+| Barcode lookup | Maestro | 0 | 0 | [scan-barcode.yaml](qa-suite/android/flows/scan-barcode.yaml) | ❌ Failed (0/0) |
+| Background rest notifications | Maestro | 0 | 0 | [start-rest.yaml](qa-suite/android/flows/start-rest.yaml) | ❌ Failed (0/0) |
+
+Blue badges are a clean run. Amber means a report is missing or a case was skipped. Red means a case failed.
 <!-- QA_TABLE_END -->
 
 Live RLS cases skip when `SUPABASE_URL` is not a reachable test project. The signed-JWT case still runs. Maestro flows need an Android emulator or device; `qa-suite/unit/android-suite.test.ts` checks the adb commands without a phone.
