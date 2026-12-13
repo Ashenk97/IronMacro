@@ -1,6 +1,6 @@
 import type { Page, Route } from "@playwright/test";
 
-import { userId } from "./supabase-mock";
+import { dismissedWeeklyCheckIn, userId } from "./supabase-mock";
 
 export const EXERCISES = [
   { id: 21, name: "Barbell Bench Press", primary_muscles: ["chest"] },
@@ -38,7 +38,7 @@ let nextLogId = 80;
 export function resetPlatformState(completed: string[] = ["web_core_v1"]): void {
   profile.completed_tours = [...completed];
   profile.dashboard_layout = null;
-  profile.preferences = {};
+  profile.preferences = dismissedWeeklyCheckIn(localDay());
   privateWrites.length = 0;
   nextLogId = 80;
 }
@@ -82,6 +82,13 @@ async function fulfillPlatform(route: Route): Promise<void> {
   }
   if (path.endsWith("/rest/v1/workout_sets")) {
     await fulfillWorkoutSets(route, request.method(), request.postDataJSON());
+    return;
+  }
+  if (
+    (path.endsWith("/rest/v1/body_measurements") || path.endsWith("/rest/v1/meal_logs")) &&
+    request.method() === "GET"
+  ) {
+    await route.fulfill({ headers: jsonHeaders(request), json: [] });
     return;
   }
   if (path.endsWith("/rest/v1/daily_supplements") && request.method() !== "GET") {

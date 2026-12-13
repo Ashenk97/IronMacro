@@ -3,6 +3,24 @@ import type { Page, Route } from "@playwright/test";
 export const supabaseUrl = "http://127.0.0.1:54321";
 export const userId = "00000000-0000-0000-0000-000000000001";
 
+/** Keeps the Sunday check-in closed for the civil day these tests are running. */
+export function dismissedWeeklyCheckIn(weekOf: string): Record<string, unknown> {
+  return {
+    weeklyCheckIn: {
+      weekOf,
+      source: "dismiss",
+      resolvedAt: "2026-01-01T00:00:00.000Z",
+    },
+  };
+}
+
+function civilToday(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 export interface CatalogFood {
   id: number;
   name: string;
@@ -130,12 +148,29 @@ async function fulfillSupabase(route: Route): Promise<void> {
     return;
   }
 
+  if (pathname.endsWith("/rest/v1/profiles") && request.method() === "GET") {
+    const row = {
+      id: userId,
+      completed_tours: ["web_core_v1"],
+      dashboard_layout: null,
+      preferences: dismissedWeeklyCheckIn(civilToday()),
+    };
+    const object = request.headers().accept?.includes("vnd.pgrst.object");
+    await route.fulfill({ headers: corsHeaders, json: object ? row : [row] });
+    return;
+  }
+
   if (pathname.endsWith("/rest/v1/master_foods") && request.method() === "GET") {
     await route.fulfill({ headers: corsHeaders, json: filterFoods(url) });
     return;
   }
 
   if (pathname.endsWith("/rest/v1/master_supplements") || pathname.endsWith("/rest/v1/daily_supplements") || pathname.endsWith("/rest/v1/user_default_supplements") || pathname.endsWith("/rest/v1/user_stack_settings")) {
+    await route.fulfill({ headers: corsHeaders, json: [] });
+    return;
+  }
+
+  if (pathname.endsWith("/rest/v1/body_measurements") && request.method() === "GET") {
     await route.fulfill({ headers: corsHeaders, json: [] });
     return;
   }

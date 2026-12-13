@@ -217,8 +217,10 @@ test("the first-run spotlight and a module guide persist", async ({ page }) => {
 
 test("the rest countdown stays tabular on a black canvas", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => {
+    window.localStorage.setItem("theme", "dark");
+  });
   await page.goto("/workout");
-  await page.getByRole("radio", { name: "Dark" }).click();
   await logWorkingSet(page, "Barbell Bench Press", "80", { stay: true });
   await page.getByRole("button", { name: "Start rest" }).click();
   const figure = page.locator("button").filter({ hasText: "rest" }).locator(".text-figure-sm");

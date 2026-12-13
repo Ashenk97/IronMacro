@@ -23,10 +23,14 @@ test("searches the food catalog and logs a custom meal", async ({ page }) => {
 
   const lunch = article(page, "Lunch");
   await expect(lunch.getByText("Greek yogurt")).toBeVisible();
-  await expect(lunch.getByText(`1.5 servings · ${calories} kcal`)).toBeVisible();
+  await expect(lunch.getByText("1.5", { exact: true })).toBeVisible();
+  await expect(lunch.getByText("servings", { exact: true })).toBeVisible();
+  await expect(lunch.getByText(String(calories), { exact: true })).toBeVisible();
   await expect(lunch.getByText("Nothing logged")).toHaveCount(0);
   await expect(article(page, "Breakfast").getByText("Nothing logged")).toBeVisible();
-  await expect(page.getByText(`${calories} kcal logged`)).toBeVisible();
+  await expect(
+    page.locator("[data-numeric]", { hasText: "kcal logged" }).getByText(String(calories), { exact: true }),
+  ).toBeVisible();
 });
 
 test("virtualizes a 5000 ingredient result list", async ({ page }) => {
@@ -74,9 +78,11 @@ test("scales a 5 jar batch to the expected ingredient volumes", async ({ page })
   // 150 g × 5 jars.
   await expect(shoppingRow(list, "Greek yogurt").getByRole("cell", { name: "750 g", exact: true })).toBeVisible();
   await expect(page.getByText("5 jars", { exact: true })).toHaveCount(2);
-  await expect(
-    page.getByText("Batch: 2,133.8 kcal · 126.9 g protein · 209 g carbs · 85.3 g fat"),
-  ).toBeVisible();
+  const batch = page.locator("div").filter({ has: page.getByText("Batch", { exact: true }) });
+  await expect(batch.getByText("2,133.8", { exact: true })).toBeVisible();
+  await expect(batch.getByText("126.9", { exact: true })).toBeVisible();
+  await expect(batch.getByText("209", { exact: true })).toBeVisible();
+  await expect(batch.getByText("85.3", { exact: true })).toBeVisible();
 
   await page.getByRole("textbox", { name: "Whole milk total batch" }).fill("500");
   await expect(shoppingRow(list, "Whole milk").getByRole("cell", { name: "100 ml", exact: true })).toBeVisible();

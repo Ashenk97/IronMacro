@@ -6,6 +6,7 @@ import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { AppShell } from "@/components/shell/app-shell";
 import { CommandPalette } from "@/components/command-palette";
 import { OfflineSync } from "@/components/offline-sync";
+import { RegisterServiceWorker } from "@/components/register-service-worker";
 import { StarterTemplateModal } from "@/components/starter-template-modal";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TourProvider } from "@/components/tour/tour-provider";
@@ -59,7 +60,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
-        <SerwistProvider swUrl="/serwist/sw.js" reloadOnOnline={false}>
+        <SerwistProvider swUrl="/serwist/sw.js" register={false} reloadOnOnline={false}>
+          <RegisterServiceWorker />
           <ThemeProvider>
             <TourProvider>
               <AppShell>{children}</AppShell>
