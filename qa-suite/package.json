@@ -18,6 +18,6 @@
     "allure-playwright": "^3.4.5",
     "allure-vitest": "^3.4.5",
     "typescript": "6.0.3",
-    "vitest": "^3.2.4"
+    "vitest": "4.1.12"
   }
 }
