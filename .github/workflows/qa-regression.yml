@@ -223,6 +223,14 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm
 
+      - name: Build the debug APK
+        run: |
+          set -euo pipefail
+          pnpm --filter @ironmacro/mobile exec expo prebuild --platform android --no-install
+          python3 -c "from pathlib import Path; p=Path('apps/mobile/android/app/build.gradle'); t=p.read_text(); u=t.replace('debuggableVariants = [\"debug\"]', 'debuggableVariants = []').replace(\"debuggableVariants = ['debug']\", 'debuggableVariants = []'); print('debuggableVariants was not found; the debug APK may still expect Metro.' if u==t else 'Embedded the JS bundle in the debug APK.'); p.write_text(u)"
+          chmod +x apps/mobile/android/gradlew
+          (cd apps/mobile/android && ./gradlew :app:assembleDebug --stacktrace)
+
       - name: API 34 x86_64 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -234,20 +242,9 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back virtualscene -camera-front none
           script: |
-            set -euo pipefail
-            cd "$GITHUB_WORKSPACE"
-            export PATH="$HOME/.maestro/bin:$PATH"
-            command -v maestro
-            command -v adb
-            pnpm --filter @ironmacro/mobile exec expo prebuild --platform android --no-install
-            python3 -c "from pathlib import Path; p=Path('apps/mobile/android/app/build.gradle'); t=p.read_text(); u=t.replace('debuggableVariants = [\"debug\"]', 'debuggableVariants = []').replace(\"debuggableVariants = ['debug']\", 'debuggableVariants = []'); print('debuggableVariants was not found; the debug APK may still expect Metro.' if u==t else 'Embedded the JS bundle in the debug APK.'); p.write_text(u)"
-            chmod +x apps/mobile/android/gradlew
-            (cd apps/mobile/android && ./gradlew :app:assembleDebug --stacktrace)
-            adb wait-for-device
-            apk="$(find apps/mobile/android/app/build/outputs/apk/debug -name '*.apk' | head -n 1)"
-            test -n "$apk"
-            adb install -r "$apk"
-            pnpm --filter @ironmacro/qa-suite test:android
+            cd "$GITHUB_WORKSPACE" && adb wait-for-device
+            cd "$GITHUB_WORKSPACE" && adb install -r "$(find apps/mobile/android/app/build/outputs/apk/debug -name '*.apk' | head -n 1)"
+            cd "$GITHUB_WORKSPACE" && PATH="$HOME/.maestro/bin:$PATH" pnpm --filter @ironmacro/qa-suite test:android
 
       - name: Upload Maestro results
         if: always()
