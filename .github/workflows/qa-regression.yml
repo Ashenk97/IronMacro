@@ -240,18 +240,7 @@ jobs:
             command -v maestro
             command -v adb
             pnpm --filter @ironmacro/mobile exec expo prebuild --platform android --no-install
-            python3 - << 'PY'
-            from pathlib import Path
-            path = Path("apps/mobile/android/app/build.gradle")
-            text = path.read_text()
-            updated = text.replace('debuggableVariants = ["debug"]', "debuggableVariants = []")
-            updated = updated.replace("debuggableVariants = ['debug']", "debuggableVariants = []")
-            if updated == text:
-                print("debuggableVariants was not found; the debug APK may still expect Metro.")
-            else:
-                path.write_text(updated)
-                print("Embedded the JS bundle in the debug APK.")
-            PY
+            python3 -c "from pathlib import Path; p=Path('apps/mobile/android/app/build.gradle'); t=p.read_text(); u=t.replace('debuggableVariants = [\"debug\"]', 'debuggableVariants = []').replace(\"debuggableVariants = ['debug']\", 'debuggableVariants = []'); print('debuggableVariants was not found; the debug APK may still expect Metro.' if u==t else 'Embedded the JS bundle in the debug APK.'); p.write_text(u)"
             chmod +x apps/mobile/android/gradlew
             (cd apps/mobile/android && ./gradlew :app:assembleDebug --stacktrace)
             adb wait-for-device
