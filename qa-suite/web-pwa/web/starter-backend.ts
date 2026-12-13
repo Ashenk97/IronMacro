@@ -123,7 +123,12 @@ async function fulfill(
       const body = record(request.postDataJSON());
       if (Array.isArray(body.completed_tours)) writeTours(body.completed_tours.map(String));
     }
-    await sendRows(route, [{ id: qaUserId, completed_tours: readTours(), dashboard_layout: null, preferences: {} }]);
+    await sendRows(route, [{
+      id: qaUserId,
+      completed_tours: readTours(),
+      dashboard_layout: null,
+      preferences: dismissedWeeklyCheckIn(),
+    }]);
     return;
   }
 
@@ -315,6 +320,19 @@ async function sendRows(route: Route, rows: readonly unknown[]): Promise<void> {
     return;
   }
   await route.fulfill({ headers: cors, json: rows[0] });
+}
+
+function dismissedWeeklyCheckIn(): Record<string, unknown> {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return {
+    weeklyCheckIn: {
+      weekOf: `${now.getFullYear()}-${month}-${day}`,
+      source: "dismiss",
+      resolvedAt: "2026-01-01T00:00:00.000Z",
+    },
+  };
 }
 
 function listed(filter: string | null): string[] {
