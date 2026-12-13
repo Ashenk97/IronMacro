@@ -5,7 +5,7 @@
 <!-- QA_BADGES_START -->
 <p align="center">
   <img src="./docs/badges/vitest.svg" alt="VITEST 14/23" height="28">
-  <img src="./docs/badges/playwright.svg" alt="PLAYWRIGHT 2/5" height="28">
+  <img src="./docs/badges/playwright.svg" alt="PLAYWRIGHT 3/6" height="28">
   <img src="./docs/badges/android-maestro.svg" alt="MAESTRO 0/0" height="28">
   <img src="./docs/badges/overall-coverage.svg" alt="COVERAGE —" height="28">
 </p>
@@ -113,7 +113,7 @@ Offline writes land locally first. Web uses IndexedDB and the service worker. An
 Automated means a spec in this repo asserts the behavior. The QA package is `qa-suite/`. Web Playwright also lives in `apps/web/e2e/`. Shared math lives in `packages/db/scripts/`.
 
 <!-- QA_TABLE_START -->
-> Last verified 2026-12-13 15:58 UTC · Vitest suites 7/8 · Playwright projects chromium, desktop-pwa
+> Last verified 2026-12-13 16:11 UTC · Vitest suites 7/8 · Playwright projects chromium, desktop-pwa, web
 
 | Feature | Suite | Passed | Failed | Spec | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -125,7 +125,7 @@ Automated means a spec in this repo asserts the behavior. The QA package is `qa-
 | Offline service worker sync | Playwright · desktop-pwa | 1 | 0 | [platform.spec.ts](platform.spec.ts) | ✅ Automated (1/1) |
 | Bento grid layout persistence | Playwright · chromium | 0 | 1 | [platform.spec.ts](platform.spec.ts) | ❌ Failed (0/1) |
 | Sandbox mode isolation | Playwright · chromium | 1 | 1 | [platform.spec.ts](platform.spec.ts), [verification.spec.ts](verification.spec.ts) | ❌ Failed (1/2) |
-| Spotlight tutorials | Playwright · chromium | 0 | 1 | [platform.spec.ts](platform.spec.ts) | ❌ Failed (0/1) |
+| Spotlight tutorials | Playwright · chromium, web | 1 | 1 | [platform.spec.ts](platform.spec.ts), [starter-templates.spec.ts](web/starter-templates.spec.ts) | ❌ Failed (1/2) |
 | ADB offline dead-zone recovery | Maestro | 0 | 0 | [assert-recovery.yaml](qa-suite/android/flows/assert-recovery.yaml) | ❌ Failed (0/0) |
 | Swipe gesture thresholds | Maestro | 0 | 0 | [assert-row-kept.yaml](qa-suite/android/flows/assert-row-kept.yaml) | ❌ Failed (0/0) |
 | Barcode lookup | Maestro | 0 | 0 | [scan-barcode.yaml](qa-suite/android/flows/scan-barcode.yaml) | ❌ Failed (0/0) |
