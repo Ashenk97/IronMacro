@@ -71,7 +71,8 @@ function writeShortcutResources(resDir, shortcuts) {
   for (const shortcut of shortcuts) {
     const icon = Object.values(ICONS).find((item) => item.name === shortcut.icon);
     if (!icon) continue;
-    write(path.join(resDir, `drawable/${icon.name}.xml`), adaptiveIconXml(icon.name));
+    write(path.join(resDir, `drawable/${icon.name}.xml`), vectorXml(icon.foreground, "@color/shortcut_accent"));
+    write(path.join(resDir, `drawable-v26/${icon.name}.xml`), adaptiveIconXml(icon.name));
     write(path.join(resDir, `drawable/${icon.name}_fg.xml`), vectorXml(icon.foreground, "@color/shortcut_accent"));
     write(path.join(resDir, `drawable/${icon.name}_mono.xml`), vectorXml(icon.monochrome, "@android:color/white"));
   }

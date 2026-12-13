@@ -27,8 +27,10 @@ test("shortcut resources are black and electric-blue adaptive vectors", () => {
     assert.match(manifest, /android:data="ironmacro:\/\/fuel\/barcode"/);
     assert.match(manifest, /android:data="ironmacro:\/\/fuel\/supplements"/);
 
-    const icon = readFileSync(path.join(res, "drawable/shortcut_set.xml"), "utf8");
+    const icon = readFileSync(path.join(res, "drawable-v26/shortcut_set.xml"), "utf8");
     assert.match(icon, /<adaptive-icon/);
+    const fallback = readFileSync(path.join(res, "drawable/shortcut_set.xml"), "utf8");
+    assert.match(fallback, /<vector/);
     assert.match(icon, /shortcut_canvas/);
     assert.match(icon, /shortcut_set_mono/);
     const foreground = readFileSync(path.join(res, "drawable/shortcut_barcode_fg.xml"), "utf8");
