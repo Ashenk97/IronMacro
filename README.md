@@ -113,7 +113,7 @@ Offline writes land locally first. Web uses IndexedDB and the service worker. An
 Automated means a spec in this repo asserts the behavior. The QA package is `qa-suite/`. Web Playwright also lives in `apps/web/e2e/`. Shared math lives in `packages/db/scripts/`.
 
 <!-- QA_TABLE_START -->
-> Last verified 2026-12-20 18:40 UTC · Vitest suites 7/8 · Playwright projects chromium, desktop-pwa, web
+> Last verified 2026-12-20 19:17 UTC · Vitest suites 7/8 · Playwright projects chromium, desktop-pwa, web
 
 | Feature | Suite | Passed | Failed | Spec | Status |
 | --- | --- | --- | --- | --- | --- |
