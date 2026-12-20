@@ -180,6 +180,31 @@ export function launchAppCommand(): string[] {
   return ["shell", "am", "start", "-W", "-n", `${ANDROID_PACKAGE}/.MainActivity`];
 }
 
+export function uiDumpCommand(): string[] {
+  return ["shell", "uiautomator", "dump", "/sdcard/window.xml"];
+}
+
+export function uiDumpReadCommand(): string[] {
+  return ["exec-out", "cat", "/sdcard/window.xml"];
+}
+
+export function screenshotSaveCommand(): string[] {
+  return ["shell", "screencap", "-p", "/sdcard/ironmacro-qa.png"];
+}
+
+/** Visible labels from a uiautomator dump, in document order. */
+export function visibleTexts(xml: string): string[] {
+  const texts: string[] = [];
+  for (const node of xml.match(/<node\b[^>]*>/g) ?? []) {
+    const text = node.match(/\btext="([^"]*)"/)?.[1]?.trim();
+    const label = node.match(/\bcontent-desc="([^"]*)"/)?.[1]?.trim();
+    for (const value of [text, label]) {
+      if (value && !texts.includes(value)) texts.push(value);
+    }
+  }
+  return texts;
+}
+
 export function asyncStorageProbeCommand(): string[] {
   return [
     "shell",

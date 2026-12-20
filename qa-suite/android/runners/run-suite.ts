@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
@@ -25,6 +25,10 @@ import {
   forceStopCommand,
   grantCommand,
   launchAppCommand,
+  screenshotSaveCommand,
+  uiDumpCommand,
+  uiDumpReadCommand,
+  visibleTexts,
   homeCommand,
   horizontalSwipe,
   maestroArgs,
@@ -56,6 +60,7 @@ export async function runAndroidSuite(options: { serial?: string } = {}): Promis
   const failures: string[] = [];
 
   await seedExerciseCatalog(serial);
+  await recordScreen(serial, "after-seed");
 
   await runScenario(serial, testRunId, "starter-template-blank", "flows/starter-blank.yaml", async () => {
     await maestro(serial, "flows/starter-blank.yaml");
@@ -148,8 +153,9 @@ async function runScenario(
       logcat,
     });
   } catch (error) {
-    const logcat = await readLogcat(serial).catch(() => "");
-    const message = messageOf(error);
+    const screen = await recordScreen(serial, name).catch((screenError: unknown) => messageOf(screenError));
+    const logcat = await readAppLogcat(serial).catch(() => "");
+    const message = `${messageOf(error)}\n${screen}`;
     await writeAndroidResult({
       resultsDir,
       name,
@@ -294,6 +300,23 @@ async function maestro(serial: string, flow: string): Promise<void> {
 async function adb(serial: string, args: string[]): Promise<CommandResult> {
   const result = await command("adb", ["-s", serial, ...args]);
   return result;
+}
+
+async function recordScreen(serial: string, label: string): Promise<string> {
+  await mkdir(resultsDir, { recursive: true });
+  await adb(serial, launchAppCommand());
+  await delay(8000);
+  const dumped = await adb(serial, uiDumpCommand());
+  const xml = dumped.code === 0 ? await adb(serial, uiDumpReadCommand()) : dumped;
+  const texts = visibleTexts(xml.stdout);
+  const summary = `Screen ${label}: ${texts.join(" | ") || "no visible text"}`;
+  console.log(summary);
+  await writeFile(path.join(resultsDir, `${label}-window.xml`), xml.stdout || xml.stderr);
+  const shot = await adb(serial, screenshotSaveCommand());
+  if (shot.code === 0) {
+    await command("adb", ["-s", serial, "pull", "/sdcard/ironmacro-qa.png", path.join(resultsDir, `${label}.png`)]);
+  }
+  return summary;
 }
 
 async function readLogcat(serial: string): Promise<string> {
