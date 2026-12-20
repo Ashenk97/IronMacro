@@ -6,8 +6,8 @@
 <p align="center">
   <img src="./docs/badges/vitest.svg" alt="VITEST 14/23" height="28">
   <img src="./docs/badges/playwright.svg" alt="PLAYWRIGHT 6/6" height="28">
-  <img src="./docs/badges/android-maestro.svg" alt="MAESTRO 0/0" height="28">
-  <img src="./docs/badges/overall-coverage.svg" alt="COVERAGE —" height="28">
+  <img src="./docs/badges/android-maestro.svg" alt="MAESTRO 0/3" height="28">
+  <img src="./docs/badges/overall-coverage.svg" alt="COVERAGE 79%" height="28">
 </p>
 <!-- QA_BADGES_END -->
 
@@ -113,7 +113,7 @@ Offline writes land locally first. Web uses IndexedDB and the service worker. An
 Automated means a spec in this repo asserts the behavior. The QA package is `qa-suite/`. Web Playwright also lives in `apps/web/e2e/`. Shared math lives in `packages/db/scripts/`.
 
 <!-- QA_TABLE_START -->
-> Last verified 2026-12-20 20:13 UTC · Vitest suites 7/8 · Playwright projects chromium, desktop-pwa, web
+> Last verified 2026-12-20 20:53 UTC · Vitest suites 7/8 · Playwright projects chromium, desktop-pwa, web
 
 | Feature | Suite | Passed | Failed | Spec | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -126,10 +126,10 @@ Automated means a spec in this repo asserts the behavior. The QA package is `qa-
 | Bento grid layout persistence | Playwright · chromium | 1 | 0 | [platform.spec.ts](platform.spec.ts) | ✅ Automated (1/1) |
 | Sandbox mode isolation | Playwright · chromium | 2 | 0 | [platform.spec.ts](platform.spec.ts), [verification.spec.ts](verification.spec.ts) | ✅ Automated (2/2) |
 | Spotlight tutorials | Playwright · chromium, web | 2 | 0 | [platform.spec.ts](platform.spec.ts), [starter-templates.spec.ts](web/starter-templates.spec.ts) | ✅ Automated (2/2) |
-| ADB offline dead-zone recovery | Maestro | 0 | 0 | [assert-recovery.yaml](qa-suite/android/flows/assert-recovery.yaml) | ❌ Failed (0/0) |
-| Swipe gesture thresholds | Maestro | 0 | 0 | [assert-row-kept.yaml](qa-suite/android/flows/assert-row-kept.yaml) | ❌ Failed (0/0) |
-| Barcode lookup | Maestro | 0 | 0 | [scan-barcode.yaml](qa-suite/android/flows/scan-barcode.yaml) | ❌ Failed (0/0) |
-| Background rest notifications | Maestro | 0 | 0 | [start-rest.yaml](qa-suite/android/flows/start-rest.yaml) | ❌ Failed (0/0) |
+| ADB offline dead-zone recovery | Maestro | 0 | 1 | [start-superset.yaml](flows/start-superset.yaml) | ❌ Failed (0/1) |
+| Swipe gesture thresholds | Maestro | 0 | 1 | [prepare-set-row.yaml](flows/prepare-set-row.yaml) | ❌ Failed (0/1) |
+| Barcode lookup | Maestro | 0 | 1 | [scan-barcode.yaml](flows/scan-barcode.yaml) | ❌ Failed (0/1) |
+| Background rest notifications | Maestro | 0 | 1 | [scan-barcode.yaml](flows/scan-barcode.yaml) | ❌ Failed (0/1) |
 
 Blue badges are a clean run. Amber means a report is missing or a case was skipped. Red means a case failed.
 <!-- QA_TABLE_END -->
