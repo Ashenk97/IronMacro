@@ -7,7 +7,7 @@
   <img src="./docs/badges/vitest.svg" alt="VITEST 14/23" height="28">
   <img src="./docs/badges/playwright.svg" alt="PLAYWRIGHT 6/6" height="28">
   <img src="./docs/badges/android-maestro.svg" alt="MAESTRO 0/3" height="28">
-  <img src="./docs/badges/overall-coverage.svg" alt="COVERAGE 79%" height="28">
+  <img src="./docs/badges/overall-coverage.svg" alt="COVERAGE 81%" height="28">
 </p>
 <!-- QA_BADGES_END -->
 
@@ -113,7 +113,7 @@ Offline writes land locally first. Web uses IndexedDB and the service worker. An
 Automated means a spec in this repo asserts the behavior. The QA package is `qa-suite/`. Web Playwright also lives in `apps/web/e2e/`. Shared math lives in `packages/db/scripts/`.
 
 <!-- QA_TABLE_START -->
-> Last verified 2026-12-20 21:31 UTC · Vitest suites 7/8 · Playwright projects chromium, desktop-pwa, web
+> Last verified 2026-12-20 22:18 UTC · Vitest suites 7/8 · Playwright projects chromium, desktop-pwa, web
 
 | Feature | Suite | Passed | Failed | Spec | Status |
 | --- | --- | --- | --- | --- | --- |
