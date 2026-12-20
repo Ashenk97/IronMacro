@@ -74,7 +74,8 @@ const mobileCoreSteps: TourStep[] = [
     description: "Type weight and reps on the pad. The spotlight follows its top corners.",
     tooltipPosition: "top",
     before: openWorkoutPad,
-    waitForInteractions: true,
+    // React Native 0.88 removed InteractionManager, and the tour library calls it when this is true.
+    waitForInteractions: false,
   },
   {
     id: "rest-timer",
@@ -83,7 +84,7 @@ const mobileCoreSteps: TourStep[] = [
     description: "Start the rest clock from this badge between sets.",
     tooltipPosition: "top",
     before: openWorkoutPad,
-    waitForInteractions: true,
+    waitForInteractions: false,
   },
   {
     id: "supplement-checklist",
@@ -92,7 +93,7 @@ const mobileCoreSteps: TourStep[] = [
     description: "Check off the daily stack. The cutout uses the same corner radius as each row.",
     tooltipPosition: "top",
     before: openMacros,
-    waitForInteractions: true,
+    waitForInteractions: false,
     scrollToTarget: { scrollRef: macrosScrollRef, offset: 12 },
   },
   {
@@ -102,11 +103,12 @@ const mobileCoreSteps: TourStep[] = [
     description: "Find exercises and ingredients from this bar.",
     tooltipPosition: "bottom",
     before: openSearch,
-    waitForInteractions: true,
+    waitForInteractions: false,
   },
 ];
 
 const mobileCoreConfig = {
+  waitForInteractions: false,
   showStepCounter: true,
   nextButtonText: "Next",
   doneButtonText: "Next",
@@ -156,7 +158,7 @@ function microSteps(id: MicroTourId): TourStep[] {
     description: step.body,
     tooltipPosition: "bottom" as const,
     before: () => openHost(id),
-    waitForInteractions: true,
+    waitForInteractions: false,
   }));
 }
 
