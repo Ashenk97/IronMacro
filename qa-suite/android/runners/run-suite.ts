@@ -8,11 +8,14 @@ import { fileURLToPath } from "node:url";
 import { upcPng } from "./barcode-image.ts";
 import {
   ANDROID_PACKAGE,
+  ASYNC_STORAGE_DB,
   BARCODE_UPC,
   DELETE_CANCEL_RATIO,
   DELETE_COMMIT_RATIO,
   DUPLICATE_RATIO,
   alarmDelaySeconds,
+  asyncStorageExistsCommand,
+  asyncStorageTableReadySql,
   boundsFor,
   clearCatalogWalCommand,
   countQueryResult,
@@ -25,8 +28,10 @@ import {
   horizontalSwipe,
   maestroArgs,
   radioCommands,
+  removeEmptyAsyncStorageCommand,
   restAlertScheduled,
   seedBarcodeCommand,
+  seededCatalogSql,
   swipeCommand,
   unsyncedSetsCommand,
   virtualSceneCommand,
@@ -158,19 +163,42 @@ async function runScenario(
 }
 
 async function seedExerciseCatalog(serial: string): Promise<void> {
+  await launchForStorage(serial);
+  let last = "";
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await delay(2000);
+    const present = await adb(serial, asyncStorageExistsCommand());
+    if (present.code !== 0) {
+      last = "AsyncStorage database is not on the device yet.";
+      continue;
+    }
+
+    // sqlite3 creates an empty file when the path is missing, and that file hides the Room schema.
+    await adb(serial, forceStopCommand());
+    const ready = await sqlite(serial, ASYNC_STORAGE_DB, asyncStorageTableReadySql());
+    const tables = countQueryResult(`${ready.stdout}\n${ready.stderr}`);
+    if (ready.code !== 0 || tables !== 1) {
+      last = `AsyncStorage is not ready.\n${ready.stdout}\n${ready.stderr}`.trim();
+      if (tables === 0) await adb(serial, removeEmptyAsyncStorageCommand());
+      await launchForStorage(serial);
+      continue;
+    }
+
+    const seeded = await sqlite(serial, ASYNC_STORAGE_DB, exerciseCatalogSeedSql());
+    const stored = await sqlite(serial, ASYNC_STORAGE_DB, seededCatalogSql());
+    const rows = countQueryResult(`${stored.stdout}\n${stored.stderr}`);
+    if (seeded.code === 0 && stored.code === 0 && rows === 1) return;
+    last = `${seeded.stdout}\n${seeded.stderr}\n${stored.stdout}\n${stored.stderr}`.trim();
+    await launchForStorage(serial);
+  }
+  throw new Error(`Could not seed the on-device exercise catalog.\n${last}`);
+}
+
+async function launchForStorage(serial: string): Promise<void> {
   const launched = await adb(serial, launchAppCommand());
   if (launched.code !== 0) {
     throw new Error(`Could not launch ${ANDROID_PACKAGE} to create AsyncStorage.\n${launched.stderr || launched.stdout}`);
   }
-  let last = "";
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    await delay(2000);
-    await adb(serial, forceStopCommand());
-    const seeded = await sqlite(serial, "databases/AsyncStorage", exerciseCatalogSeedSql());
-    if (seeded.code === 0) return;
-    last = `${seeded.stdout}\n${seeded.stderr}`.trim();
-  }
-  throw new Error(`Could not seed the on-device exercise catalog.\n${last}`);
 }
 
 function delay(ms: number): Promise<void> {

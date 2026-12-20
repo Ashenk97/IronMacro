@@ -98,6 +98,8 @@ export function boundsFor(xml: string, needle: string): Bounds | null {
 
 const CATALOG_DB = "files/SQLite/ironmacro-catalog.db";
 const WORKOUT_DB = "files/SQLite/ironmacro-workouts.db";
+/** Room file for the default AsyncStorage export. sqlite3 creates this file if it is missing. */
+export const ASYNC_STORAGE_DB = "databases/AsyncStorage";
 
 export function barcodeSeedSql(): string {
   return [
@@ -150,6 +152,28 @@ export function exerciseCatalogSeedSql(): string {
     },
   ]);
   return `INSERT OR REPLACE INTO Storage (key, value) VALUES ('ironmacro.master-exercises', '${catalog}');`;
+}
+
+/** 1 only after the app has created the Room Storage table. */
+export function asyncStorageTableReadySql(): string {
+  return "select count(*) from sqlite_master where type = 'table' and name = 'Storage';";
+}
+
+/** 1 when the seeded catalog contains the Bench Press row the workout flows tap. */
+export function seededCatalogSql(): string {
+  return "select count(*) from Storage where key = 'ironmacro.master-exercises' and value like '%Bench Press%';";
+}
+
+export function asyncStorageExistsCommand(): string[] {
+  return ["shell", `run-as ${ANDROID_PACKAGE} ls ${ASYNC_STORAGE_DB}`];
+}
+
+/** Drop a database sqlite3 created before Room wrote the Storage table. */
+export function removeEmptyAsyncStorageCommand(): string[] {
+  return [
+    "shell",
+    `run-as ${ANDROID_PACKAGE} sh -c "rm -f ${ASYNC_STORAGE_DB} ${ASYNC_STORAGE_DB}-wal ${ASYNC_STORAGE_DB}-shm"`,
+  ];
 }
 
 export function launchAppCommand(): string[] {

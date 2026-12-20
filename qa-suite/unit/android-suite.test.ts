@@ -11,6 +11,8 @@ import {
   DELETE_COMMIT_RATIO,
   DUPLICATE_RATIO,
   alarmDelaySeconds,
+  asyncStorageExistsCommand,
+  asyncStorageTableReadySql,
   barcodeSeedSql,
   exerciseCatalogSeedSql,
   boundsFor,
@@ -19,7 +21,9 @@ import {
   forceStopCommand,
   horizontalSwipe,
   radioCommands,
+  removeEmptyAsyncStorageCommand,
   restAlertScheduled,
+  seededCatalogSql,
   travelRatio,
   unsyncedSetsSql,
   virtualSceneCommand,
@@ -63,6 +67,10 @@ describe("android fault commands", () => {
     expect(exerciseCatalogSeedSql()).toContain("Bench Press");
     expect(exerciseCatalogSeedSql()).toContain("Barbell Row");
     expect(exerciseCatalogSeedSql()).toContain("ironmacro.master-exercises");
+    expect(asyncStorageTableReadySql()).toContain("name = 'Storage'");
+    expect(seededCatalogSql()).toContain("Bench Press");
+    expect(asyncStorageExistsCommand()).toEqual(["shell", "run-as com.ironmacro.app ls databases/AsyncStorage"]);
+    expect(removeEmptyAsyncStorageCommand()[1]).toContain("databases/AsyncStorage-wal");
     expect(unsyncedSetsSql()).toContain("remote_id is null");
     expect(countQueryResult("2\n")).toBe(2);
     expect(emulatorConsolePort("emulator-5554")).toBe(5554);
