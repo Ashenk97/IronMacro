@@ -177,7 +177,14 @@ export function removeEmptyAsyncStorageCommand(): string[] {
 }
 
 export function launchAppCommand(): string[] {
-  return ["shell", "monkey", "-p", ANDROID_PACKAGE, "-c", "android.intent.category.LAUNCHER", "1"];
+  return ["shell", "am", "start", "-W", "-n", `${ANDROID_PACKAGE}/.MainActivity`];
+}
+
+export function asyncStorageProbeCommand(): string[] {
+  return [
+    "shell",
+    `run-as ${ANDROID_PACKAGE} sh -c "echo pid:\\$(pidof ${ANDROID_PACKAGE}); ls -la .; ls -la databases; ls -la files"`,
+  ];
 }
 
 export function unsyncedSetsCommand(): string[] {

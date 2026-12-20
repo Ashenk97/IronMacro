@@ -12,6 +12,7 @@ import {
   DUPLICATE_RATIO,
   alarmDelaySeconds,
   asyncStorageExistsCommand,
+  asyncStorageProbeCommand,
   asyncStorageTableReadySql,
   barcodeSeedSql,
   exerciseCatalogSeedSql,
@@ -70,6 +71,7 @@ describe("android fault commands", () => {
     expect(asyncStorageTableReadySql()).toContain("name = 'Storage'");
     expect(seededCatalogSql()).toContain("Bench Press");
     expect(asyncStorageExistsCommand()).toEqual(["shell", "run-as com.ironmacro.app ls databases/AsyncStorage"]);
+    expect(asyncStorageProbeCommand()[1]).toContain("ls -la databases");
     expect(removeEmptyAsyncStorageCommand()[1]).toContain("databases/AsyncStorage-wal");
     expect(unsyncedSetsSql()).toContain("remote_id is null");
     expect(countQueryResult("2\n")).toBe(2);

@@ -15,6 +15,7 @@ import {
   DUPLICATE_RATIO,
   alarmDelaySeconds,
   asyncStorageExistsCommand,
+  asyncStorageProbeCommand,
   asyncStorageTableReadySql,
   boundsFor,
   clearCatalogWalCommand,
@@ -165,11 +166,13 @@ async function runScenario(
 async function seedExerciseCatalog(serial: string): Promise<void> {
   await launchForStorage(serial);
   let last = "";
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  for (let attempt = 0; attempt < 45; attempt += 1) {
     await delay(2000);
     const present = await adb(serial, asyncStorageExistsCommand());
     if (present.code !== 0) {
-      last = "AsyncStorage database is not on the device yet.";
+      const probe = await adb(serial, asyncStorageProbeCommand());
+      last = `AsyncStorage database is not on the device yet.\n${present.stdout}\n${present.stderr}\n${probe.stdout}\n${probe.stderr}`.trim();
+      if (attempt > 0 && attempt % 5 === 0) await launchForStorage(serial);
       continue;
     }
 
@@ -191,13 +194,15 @@ async function seedExerciseCatalog(serial: string): Promise<void> {
     last = `${seeded.stdout}\n${seeded.stderr}\n${stored.stdout}\n${stored.stderr}`.trim();
     await launchForStorage(serial);
   }
-  throw new Error(`Could not seed the on-device exercise catalog.\n${last}`);
+  const logcat = await readLogcat(serial).catch(() => "");
+  throw new Error(`Could not seed the on-device exercise catalog.\n${last}\n${logcat}`);
 }
 
 async function launchForStorage(serial: string): Promise<void> {
   const launched = await adb(serial, launchAppCommand());
-  if (launched.code !== 0) {
-    throw new Error(`Could not launch ${ANDROID_PACKAGE} to create AsyncStorage.\n${launched.stderr || launched.stdout}`);
+  const output = `${launched.stdout}\n${launched.stderr}`;
+  if (launched.code !== 0 || /Error|Exception/i.test(output)) {
+    throw new Error(`Could not launch ${ANDROID_PACKAGE} to create AsyncStorage.\n${output}`);
   }
 }
 
