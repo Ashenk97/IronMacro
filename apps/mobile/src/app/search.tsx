@@ -143,6 +143,7 @@ function MasterSearchScreen() {
             onChangeText={setQuery}
             placeholder="Search exercises and ingredients"
             accessibilityLabel="Search exercises and ingredients"
+            testID="catalog-search"
             placeholderTextColor={theme.textSecondary}
             autoCapitalize="none"
             autoCorrect={false}

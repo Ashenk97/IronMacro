@@ -12,7 +12,7 @@ tags:
       testRunId: ${TEST_RUN_ID}
       qaNote: ${QA_NOTE}
 - setAirplaneMode: enabled
-- tapOn: Log
+- tapOn: Train
 - extendedWaitUntil:
     visible: "Search exercises"
     timeout: 30000

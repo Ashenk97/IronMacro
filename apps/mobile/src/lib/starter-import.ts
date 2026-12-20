@@ -17,7 +17,11 @@ import { supabase } from "@/lib/supabase";
 /** After mobile_core_v1 finishes or is dismissed, open the sheet when both libraries are empty. */
 export async function offerStarterTemplatesIfEmpty(): Promise<void> {
   try {
-    if (!supabase) return;
+    if (!supabase) {
+      const local = useStarterTemplates.getState();
+      if (!local.split && !local.batch) local.openOffer();
+      return;
+    }
     const { data } = await supabase.auth.getUser();
     const userId = data.user?.id;
     if (!userId) return;

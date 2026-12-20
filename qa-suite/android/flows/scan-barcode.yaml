@@ -8,6 +8,14 @@ tags:
 # and Greek yogurt for 012345678905 is already in ironmacro-catalog.db.
 - launchApp:
     clearState: false
+- extendedWaitUntil:
+    visible: Command
+    timeout: 30000
+- tapOn: Command
+- scrollUntilVisible:
+    element: Search
+    direction: DOWN
+    timeout: 20000
 - tapOn: Search
 - tapOn: "Scan a food barcode"
 - extendedWaitUntil:

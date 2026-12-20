@@ -127,6 +127,35 @@ export function seedBarcodeCommand(): string[] {
   return sqliteCommand(CATALOG_DB, barcodeSeedSql());
 }
 
+/** Bench Press and Barbell Row, enough for the Android workout flows on a fresh install. */
+export function exerciseCatalogSeedSql(): string {
+  const catalog = JSON.stringify([
+    {
+      id: 2,
+      slug: "bench-press",
+      name: "Bench Press",
+      equipment: "Barbell",
+      primary_muscles: ["Pectorals"],
+      default_rep_min: 8,
+      default_rep_max: 15,
+    },
+    {
+      id: 3,
+      slug: "barbell-row",
+      name: "Barbell Row",
+      equipment: "Barbell",
+      primary_muscles: ["Back"],
+      default_rep_min: 8,
+      default_rep_max: 15,
+    },
+  ]);
+  return `INSERT OR REPLACE INTO Storage (key, value) VALUES ('ironmacro.master-exercises', '${catalog}');`;
+}
+
+export function launchAppCommand(): string[] {
+  return ["shell", "monkey", "-p", ANDROID_PACKAGE, "-c", "android.intent.category.LAUNCHER", "1"];
+}
+
 export function unsyncedSetsCommand(): string[] {
   return sqliteCommand(WORKOUT_DB, unsyncedSetsSql());
 }

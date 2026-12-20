@@ -12,6 +12,7 @@ import {
   DUPLICATE_RATIO,
   alarmDelaySeconds,
   barcodeSeedSql,
+  exerciseCatalogSeedSql,
   boundsFor,
   countQueryResult,
   emulatorConsolePort,
@@ -59,6 +60,9 @@ describe("android fault commands", () => {
   it("seeds the known UPC and counts unsynced workout sets", () => {
     expect(barcodeSeedSql()).toContain(BARCODE_UPC);
     expect(barcodeSeedSql()).toContain(BARCODE_FOOD);
+    expect(exerciseCatalogSeedSql()).toContain("Bench Press");
+    expect(exerciseCatalogSeedSql()).toContain("Barbell Row");
+    expect(exerciseCatalogSeedSql()).toContain("ironmacro.master-exercises");
     expect(unsyncedSetsSql()).toContain("remote_id is null");
     expect(countQueryResult("2\n")).toBe(2);
     expect(emulatorConsolePort("emulator-5554")).toBe(5554);

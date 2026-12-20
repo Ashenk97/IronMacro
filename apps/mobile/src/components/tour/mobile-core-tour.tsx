@@ -188,11 +188,12 @@ function MobileCoreTourLauncher() {
   const started = useRef(false);
 
   useEffect(() => {
-    if (started.current || isActive || status !== "signed-in") return;
+    if (started.current || isActive || (status !== "signed-in" && status !== "local")) return;
     let cancelled = false;
     void loadCompletedTours().then((result) => {
       if (cancelled || started.current) return;
-      if (!result.available || !result.signedIn || hasCompletedTour(result.completed, MOBILE_CORE_TOUR)) return;
+      if (!result.available || hasCompletedTour(result.completed, MOBILE_CORE_TOUR)) return;
+      if (status === "signed-in" && !result.signedIn) return;
       started.current = true;
       startTour(mobileCoreSteps, mobileCoreConfig);
     });

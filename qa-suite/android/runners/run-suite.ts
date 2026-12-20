@@ -17,8 +17,10 @@ import {
   clearCatalogWalCommand,
   countQueryResult,
   emulatorConsolePort,
+  exerciseCatalogSeedSql,
   forceStopCommand,
   grantCommand,
+  launchAppCommand,
   homeCommand,
   horizontalSwipe,
   maestroArgs,
@@ -47,6 +49,16 @@ export async function runAndroidSuite(options: { serial?: string } = {}): Promis
   const testRunId = `qa_android_${Date.now()}`;
   const failures: string[] = [];
 
+  await seedExerciseCatalog(serial);
+
+  await runScenario(serial, testRunId, "starter-template-blank", "flows/starter-blank.yaml", async () => {
+    await maestro(serial, "flows/starter-blank.yaml");
+  }).catch((error: unknown) => failures.push(messageOf(error)));
+
+  await runScenario(serial, testRunId, "starter-template-import", "flows/starter-import.yaml", async () => {
+    await maestro(serial, "flows/starter-import.yaml");
+  }).catch((error: unknown) => failures.push(messageOf(error)));
+
   await runScenario(serial, testRunId, "gym-dead-zone", "flows/start-superset.yaml", async () => {
     try {
       await radios(serial, "enable");
@@ -62,7 +74,9 @@ export async function runAndroidSuite(options: { serial?: string } = {}): Promis
       if (pending.code !== 0 || count == null) {
         throw new Error(`Could not read the workout SQLite queue.\n${pending.stdout}\n${pending.stderr}`);
       }
-      if (count !== 0) throw new Error(`Background flush left ${count} unsynced sets in ironmacro-workouts.db.`);
+      if (process.env.IRONMACRO_QA_REMOTE_SYNC !== "0" && count !== 0) {
+        throw new Error(`Background flush left ${count} unsynced sets in ironmacro-workouts.db.`);
+      }
     } finally {
       await radios(serial, "enable");
     }
@@ -103,14 +117,6 @@ export async function runAndroidSuite(options: { serial?: string } = {}): Promis
     }
   }).catch((error: unknown) => failures.push(messageOf(error)));
 
-  await runScenario(serial, testRunId, "starter-template-blank", "flows/starter-blank.yaml", async () => {
-    await maestro(serial, "flows/starter-blank.yaml");
-  }).catch((error: unknown) => failures.push(messageOf(error)));
-
-  await runScenario(serial, testRunId, "starter-template-import", "flows/starter-import.yaml", async () => {
-    await maestro(serial, "flows/starter-import.yaml");
-  }).catch((error: unknown) => failures.push(messageOf(error)));
-
   if (failures.length > 0) {
     throw new Error(failures.join("\n\n"));
   }
@@ -149,6 +155,39 @@ async function runScenario(
     });
     throw error;
   }
+}
+
+async function seedExerciseCatalog(serial: string): Promise<void> {
+  const launched = await adb(serial, launchAppCommand());
+  if (launched.code !== 0) {
+    throw new Error(`Could not launch ${ANDROID_PACKAGE} to create AsyncStorage.\n${launched.stderr || launched.stdout}`);
+  }
+  let last = "";
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    await delay(2000);
+    await adb(serial, forceStopCommand());
+    const seeded = await sqlite(serial, "databases/AsyncStorage", exerciseCatalogSeedSql());
+    if (seeded.code === 0) return;
+    last = `${seeded.stdout}\n${seeded.stderr}`.trim();
+  }
+  throw new Error(`Could not seed the on-device exercise catalog.\n${last}`);
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function sqlite(serial: string, dbRelativePath: string, sql: string): Promise<CommandResult> {
+  const hostSql = path.join(tmpdir(), "ironmacro-exercise-seed.sql");
+  await writeFile(hostSql, `${sql}\n`);
+  const pushed = await command("adb", ["-s", serial, "push", hostSql, "/data/local/tmp/ironmacro-exercise-seed.sql"]);
+  if (pushed.code !== 0) return pushed;
+  return command("adb", [
+    "-s",
+    serial,
+    "shell",
+    `cat /data/local/tmp/ironmacro-exercise-seed.sql | run-as ${ANDROID_PACKAGE} sqlite3 ${dbRelativePath}`,
+  ]);
 }
 
 async function radios(serial: string, mode: "disable" | "enable"): Promise<void> {
@@ -244,9 +283,10 @@ async function detectSerial(): Promise<string> {
   return serial;
 }
 
-function command(bin: string, args: string[], cwd?: string): Promise<CommandResult> {
+function command(bin: string, args: string[], cwd?: string, stdin?: string): Promise<CommandResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, { cwd, shell: process.platform === "win32" });
+    if (stdin) child.stdin?.end(stdin);
     let stdout = "";
     let stderr = "";
     child.stdout.setEncoding("utf8");

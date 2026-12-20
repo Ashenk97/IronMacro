@@ -5,9 +5,12 @@ import {
   withCompletedTour,
   withoutMicroTours,
 } from "@ironmacro/db";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { readPersistedAuthSession } from "@/lib/session-recovery/persist";
 import { supabase } from "@/lib/supabase";
+
+const LOCAL_TOURS_KEY = "ironmacro.completed-tours";
 
 export interface CompletedToursResult {
   signedIn: boolean;
@@ -58,7 +61,7 @@ async function currentUserId(db: TourTables): Promise<string | null> {
 
 export async function loadCompletedTours(): Promise<CompletedToursResult> {
   if (!configured() || !supabase) {
-    return { signedIn: false, configured: false, available: false, completed: [] };
+    return { signedIn: false, configured: false, available: true, completed: await readLocalTours() };
   }
 
   try {
@@ -80,7 +83,13 @@ export async function loadCompletedTours(): Promise<CompletedToursResult> {
 }
 
 export async function markTourCompleted(tourId: string): Promise<void> {
-  if (!configured() || !supabase) return;
+  if (!configured() || !supabase) {
+    const completed = await readLocalTours();
+    if (hasCompletedTour(completed, tourId)) return;
+    await AsyncStorage.setItem(LOCAL_TOURS_KEY, JSON.stringify(withCompletedTour(completed, tourId)));
+    notifyCompletedTours();
+    return;
+  }
 
   try {
     const db = supabase as unknown as TourTables;
@@ -104,7 +113,11 @@ export async function markTourCompleted(tourId: string): Promise<void> {
 
 /** Remove module guides from the profile. Core walkthrough ids are left in place. */
 export async function resetMicroTours(): Promise<void> {
-  if (!configured() || !supabase) return;
+  if (!configured() || !supabase) {
+    await AsyncStorage.setItem(LOCAL_TOURS_KEY, JSON.stringify(withoutMicroTours(await readLocalTours())));
+    notifyCompletedTours();
+    return;
+  }
 
   try {
     const db = supabase as unknown as TourTables;
@@ -132,4 +145,14 @@ export function subscribeCompletedTours(listener: () => void): () => void {
 
 function notifyCompletedTours() {
   for (const listener of tourListeners) listener();
+}
+
+async function readLocalTours(): Promise<string[]> {
+  try {
+    const raw = await AsyncStorage.getItem(LOCAL_TOURS_KEY);
+    if (!raw) return [];
+    return readCompletedTours(JSON.parse(raw) as unknown);
+  } catch {
+    return [];
+  }
 }

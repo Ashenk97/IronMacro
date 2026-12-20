@@ -6,7 +6,16 @@ tags:
 ---
 - launchApp:
     clearState: false
+- extendedWaitUntil:
+    visible: Command
+    timeout: 30000
+- tapOn: Command
+- scrollUntilVisible:
+    element: Search
+    direction: DOWN
+    timeout: 20000
 - tapOn: Search
 - extendedWaitUntil:
-    visible: "Search exercises and ingredients"
+    visible:
+      id: catalog-search
     timeout: 20000

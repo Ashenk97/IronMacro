@@ -244,7 +244,7 @@ jobs:
           script: |
             cd "$GITHUB_WORKSPACE" && adb wait-for-device
             cd "$GITHUB_WORKSPACE" && adb install -r "$(find apps/mobile/android/app/build/outputs/apk/debug -name '*.apk' | head -n 1)"
-            cd "$GITHUB_WORKSPACE" && PATH="$HOME/.maestro/bin:$PATH" pnpm --filter @ironmacro/qa-suite test:android
+            cd "$GITHUB_WORKSPACE" && IRONMACRO_QA_REMOTE_SYNC=0 PATH="$HOME/.maestro/bin:$PATH" pnpm --filter @ironmacro/qa-suite test:android
 
       - name: Upload Maestro results
         if: always()

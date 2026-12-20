@@ -13,7 +13,7 @@ env:
 - launchApp:
     clearState: false
 - setAirplaneMode: disabled
-- tapOn: Log
+- tapOn: Train
 - extendedWaitUntil:
     visible: "Search exercises"
     timeout: 30000
@@ -29,7 +29,7 @@ env:
 - stopApp
 - launchApp:
     clearState: false
-- tapOn: Log
+- tapOn: Train
 - assertVisible: "60"
 - extendedWaitUntil:
     visible: "^Synced$"

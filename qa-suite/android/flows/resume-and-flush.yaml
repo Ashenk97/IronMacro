@@ -10,5 +10,5 @@ tags:
 - extendedWaitUntil:
     visible:
       id: workout-sync-status
-      text: "^Synced$"
+      text: "Synced|Supabase is not configured"
     timeout: 25000

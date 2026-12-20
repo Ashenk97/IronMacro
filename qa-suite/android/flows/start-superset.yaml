@@ -8,7 +8,7 @@ tags:
 # Leaves the superset in perform mode. The Node runner cuts wifi and mobile data next.
 - launchApp:
     clearState: false
-- tapOn: Log
+- tapOn: Train
 - extendedWaitUntil:
     visible: "Search exercises"
     timeout: 30000

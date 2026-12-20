@@ -6,7 +6,7 @@ tags:
 ---
 - launchApp:
     clearState: false
-- tapOn: Log
+- tapOn: Train
 - extendedWaitUntil:
     visible: "Search exercises"
     timeout: 30000
