@@ -194,7 +194,7 @@ async function seedExerciseCatalog(serial: string): Promise<void> {
     last = `${seeded.stdout}\n${seeded.stderr}\n${stored.stdout}\n${stored.stderr}`.trim();
     await launchForStorage(serial);
   }
-  const logcat = await readLogcat(serial).catch(() => "");
+  const logcat = await readAppLogcat(serial).catch(() => "");
   throw new Error(`Could not seed the on-device exercise catalog.\n${last}\n${logcat}`);
 }
 
@@ -298,6 +298,14 @@ async function adb(serial: string, args: string[]): Promise<CommandResult> {
 
 async function readLogcat(serial: string): Promise<string> {
   const result = await command("adb", logcatCommand(serial));
+  return `${result.stdout}\n${result.stderr}`.trim();
+}
+
+async function readAppLogcat(serial: string): Promise<string> {
+  const pid = await adb(serial, ["shell", "pidof", ANDROID_PACKAGE]);
+  const id = pid.stdout.trim().split(/\s+/)[0];
+  if (!id) return readLogcat(serial);
+  const result = await command("adb", ["-s", serial, "logcat", "-d", "--pid", id, "-v", "threadtime"]);
   return `${result.stdout}\n${result.stderr}`.trim();
 }
 
