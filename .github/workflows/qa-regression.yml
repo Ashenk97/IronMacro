@@ -227,9 +227,25 @@ jobs:
         run: |
           set -euo pipefail
           pnpm --filter @ironmacro/mobile exec expo prebuild --platform android --no-install
-          python3 -c "from pathlib import Path; p=Path('apps/mobile/android/app/build.gradle'); t=p.read_text(); u=t.replace('debuggableVariants = [\"debug\"]', 'debuggableVariants = []').replace(\"debuggableVariants = ['debug']\", 'debuggableVariants = []'); print('debuggableVariants was not found; the debug APK may still expect Metro.' if u==t else 'Embedded the JS bundle in the debug APK.'); p.write_text(u)"
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("apps/mobile/android/app/build.gradle")
+          text = path.read_text()
+          if "debuggableVariants = []" not in text:
+              needle = "react {\n"
+              if needle not in text:
+                  raise SystemExit("react block was not found in app/build.gradle")
+              text = text.replace(needle, needle + "    debuggableVariants = []\n", 1)
+              path.write_text(text)
+          print("Embedded the JS bundle in the debug APK.")
+          PY
           chmod +x apps/mobile/android/gradlew
           (cd apps/mobile/android && ./gradlew :app:assembleDebug --stacktrace)
+          apk="$(find apps/mobile/android/app/build/outputs/apk/debug -name '*.apk' | head -n 1)"
+          if ! unzip -l "$apk" | grep -q "index.android.bundle"; then
+            echo "Debug APK is missing index.android.bundle, so the emulator would wait for Metro."
+            exit 1
+          fi
 
       - name: API 34 x86_64 emulator
         uses: reactivecircus/android-emulator-runner@v2
